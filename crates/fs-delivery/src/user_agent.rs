@@ -4,6 +4,7 @@
 
 use fs_types::coded::Coded;
 
+use crate::policy::check_user_agent;
 use crate::{DeliveryCode, RemoteRules};
 
 /// Pattern: Value object – the User-Agent of a program.
@@ -16,6 +17,13 @@ impl UserAgent {
     /// # Errors
     /// `user-agent`.
     pub fn parse(wire: &str, rules: &RemoteRules) -> Result<Self, Coded<DeliveryCode>> {
-        todo!()
+        check_user_agent(wire, rules).map_err(Coded::new)?;
+        Ok(Self(wire.to_owned()))
+    }
+
+    /// The text, for the header.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
     }
 }

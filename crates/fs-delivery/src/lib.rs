@@ -8,6 +8,11 @@
 mod address;
 mod code;
 mod credential;
+#[cfg(feature = "conformance")]
+pub mod kit;
+mod policy;
+#[cfg(feature = "http")]
+mod reach;
 mod refusal;
 mod rules;
 mod source_id;
@@ -18,6 +23,8 @@ mod user_agent;
 pub use address::RemoteAddress;
 pub use code::DeliveryCode;
 pub use credential::{Credential, Secret};
+#[cfg(feature = "http")]
+pub use reach::HttpReach;
 pub use refusal::{Refusal, Verdict};
 pub use rules::{PlainHttp, RemoteRuleValues, RemoteRules};
 pub use source_id::{CacheKey, SourceId};

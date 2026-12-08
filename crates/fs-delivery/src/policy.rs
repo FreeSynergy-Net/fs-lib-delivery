@@ -1,47 +1,60 @@
-//! Usage-policy checks for HTTP sources (RESEARCH.md section 1).
+//! Usage-policy checks for remote sources.
 //!
-//! Pattern: Strategy (validation rules) — small pure functions applied before any request is
-//! sent, so a forbidden configuration never reaches the network.
+//! Pattern: Specification – small pure functions applied before any request is sent, so a forbidden configuration
+//! never reaches the network. The floor lists below hold whatever a profile says.
 
-use pmtiles::reqwest::Url;
+use url::Url;
 
-use crate::error::{Error, Result};
+use crate::{DeliveryCode, PlainHttp, RemoteRules};
 
-/// Hosts for which tile requests are refused: the OSMF raster tile servers forbid bulk/offline
-/// use and are not PMTiles anyway.
-const FORBIDDEN_HOSTS: &[&str] = &["tile.openstreetmap.org", "tile.osm.org"];
+/// Hosts that are always refused, with their subdomains: the OSMF raster tile servers forbid bulk and offline use.
+pub(crate) const FORBIDDEN_HOSTS: &[&str] = &["tile.openstreetmap.org", "tile.osm.org"];
 
-/// Parse and validate a source URL (scheme, forbidden hosts).
-pub(super) fn check_url(url: &str) -> Result<Url> {
-    let url = Url::parse(url).map_err(|e| Error::Policy(format!("bad URL: {e}")))?;
-    if !url.username().is_empty() || url.password().is_some() {
-        return Err(Error::Policy(
-            "a user and password in the URL are not supported; a token in its query is".into(),
-        ));
-    }
-    if !matches!(url.scheme(), "https" | "http") {
-        return Err(Error::Policy(format!(
-            "unsupported scheme {}",
-            url.scheme()
-        )));
-    }
-    if let Some(host) = url.host_str() {
-        // `example.org.` is the same host as `example.org`.
-        let host = host.trim_end_matches('.').to_ascii_lowercase();
-        if FORBIDDEN_HOSTS
-            .iter()
-            .any(|h| host == *h || host.ends_with(&format!(".{h}")))
-        {
-            return Err(Error::Policy(format!(
-                "{host}: OSMF tile servers forbid offline/prefetch use; use a PMTiles source"
-            )));
-        }
-    }
+/// Library defaults that are never an application's User-Agent.
+pub(crate) const GENERIC_AGENTS: &[&str] = &[
+    "reqwest",
+    "curl/",
+    "python-requests",
+    "okhttp",
+    "go-http-client",
+    "java/",
+];
+
+/// `example.org.` is the same host as `example.org`.
+pub(crate) fn plain_host(host: &str) -> String {
+    host.trim_end_matches('.').to_ascii_lowercase()
+}
+
+/// Parse and validate a source URL. The failure never repeats the text.
+pub(crate) fn check_url(url: &str, rules: &RemoteRules) -> Result<Url, DeliveryCode> {
+    let url = Url::parse(url).map_err(|_| DeliveryCode::BadAddress)?;
+    check_parsed(&url, rules)?;
     Ok(url)
 }
 
+/// The rules for a URL that is already read: userinfo, scheme, forbidden hosts.
+pub(crate) fn check_parsed(url: &Url, rules: &RemoteRules) -> Result<(), DeliveryCode> {
+    if !url.username().is_empty() || url.password().is_some() {
+        return Err(DeliveryCode::Userinfo);
+    }
+    match url.scheme() {
+        "https" => {}
+        "http" if rules.plain_http() == PlainHttp::Allowed => {}
+        "http" => return Err(DeliveryCode::PlainHttp),
+        _ => return Err(DeliveryCode::Scheme),
+    }
+    let host = plain_host(url.host_str().ok_or(DeliveryCode::BadAddress)?);
+    if rules
+        .forbidden_hosts()
+        .any(|h| host == h || host.ends_with(&format!(".{h}")))
+    {
+        return Err(DeliveryCode::ForbiddenHost);
+    }
+    Ok(())
+}
+
 /// The URL as it may be shown: what it names, without credentials, query or fragment.
-pub(super) fn public_id(url: &Url) -> String {
+pub(crate) fn public_id(url: &Url) -> String {
     let mut shown = url.clone();
     let _ = shown.set_username("");
     let _ = shown.set_password(None);
@@ -52,126 +65,28 @@ pub(super) fn public_id(url: &Url) -> String {
 
 /// A redirect may stay on its host and port and not lose TLS, or go from http on 80 to https on 443;
 /// the target passes the same checks as the start.
-pub(super) fn redirect_allowed(from: &Url, to: &Url) -> bool {
-    let host = |u: &Url| {
-        u.host_str()
-            .map(|h| h.trim_end_matches('.').to_ascii_lowercase())
-    };
+pub(crate) fn redirect_allowed(from: &Url, to: &Url, rules: &RemoteRules) -> bool {
+    let host = |u: &Url| u.host_str().map(plain_host);
     let (ports, schemes) = (
         (from.port_or_known_default(), to.port_or_known_default()),
         (from.scheme(), to.scheme()),
     );
     let same_service = ports.0 == ports.1 && schemes.0 == schemes.1;
     let upgrade = schemes == ("http", "https") && ports == (Some(80), Some(443));
-    host(from) == host(to) && (same_service || upgrade) && check_url(to.as_str()).is_ok()
+    host(from) == host(to) && (same_service || upgrade) && check_parsed(to, rules).is_ok()
 }
 
-/// Reject empty or library-default User-Agents.
-pub(super) fn check_user_agent(ua: &str) -> Result<()> {
+/// Reject empty or library-default User-Agents, and what no header can hold.
+pub(crate) fn check_user_agent(ua: &str, rules: &RemoteRules) -> Result<(), DeliveryCode> {
     let l = ua.trim().to_ascii_lowercase();
-    let generic = [
-        "reqwest",
-        "curl/",
-        "python-requests",
-        "okhttp",
-        "go-http-client",
-        "java/",
-    ];
-    if l.len() < 5 || generic.iter().any(|g| l.starts_with(g)) {
-        return Err(Error::Policy(
-            "a clear application User-Agent is required (no library defaults)".into(),
-        ));
+    if l.len() < 5
+        || !ua.bytes().all(|b| b == b' ' || b.is_ascii_graphic())
+        || rules.generic_agents().any(|g| l.starts_with(g))
+    {
+        return Err(DeliveryCode::UserAgent);
     }
     Ok(())
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_trailing_dot_is_the_same_host() {
-        assert!(check_url("https://tile.openstreetmap.org./x.pmtiles").is_err());
-        assert!(check_url("https://a.tile.osm.org../x.pmtiles").is_err());
-        assert!(check_url("https://example.org./x.pmtiles").is_ok());
-    }
-
-    #[test]
-    fn only_a_redirect_on_the_same_host_passes() {
-        let url = |u: &str| Url::parse(u).unwrap();
-        let from = url("https://example.org/a.pmtiles");
-        assert!(redirect_allowed(
-            &from,
-            &url("https://example.org/b.pmtiles")
-        ));
-        assert!(redirect_allowed(
-            &from,
-            &url("https://EXAMPLE.org./b.pmtiles")
-        ));
-        assert!(!redirect_allowed(
-            &from,
-            &url("https://other.org/a.pmtiles")
-        ));
-        assert!(
-            !redirect_allowed(&from, &url("http://example.org/a.pmtiles")),
-            "lost TLS"
-        );
-        let plain = url("http://example.org/a.pmtiles");
-        assert!(redirect_allowed(
-            &plain,
-            &url("https://example.org/a.pmtiles")
-        ));
-        let other_port = "https://example.org:8443/a.pmtiles";
-        assert!(!redirect_allowed(&from, &url(other_port)));
-        assert!(!redirect_allowed(&plain, &url(other_port)), "not 80 to 443");
-        assert!(!redirect_allowed(&plain, &url("http://example.org:8080/a")));
-        let plain_8080 = url("http://example.org:8080/a");
-        assert!(!redirect_allowed(
-            &plain_8080,
-            &url("https://example.org/a")
-        ));
-        assert!(!redirect_allowed(&from, &url("https://me:x@example.org/a")));
-        let osm = url("https://tile.openstreetmap.org/a");
-        assert!(!redirect_allowed(
-            &osm,
-            &url("https://tile.openstreetmap.org/b")
-        ));
-    }
-
-    #[test]
-    fn a_user_in_the_url_is_refused_without_repeating_it() {
-        for url in [
-            "https://me:secret@example.org/a",
-            "https://secret@example.org/a",
-        ] {
-            let text = check_url(url).unwrap_err().to_string();
-            assert!(
-                text.contains("not supported") && !text.contains("secret"),
-                "{text}"
-            );
-        }
-        assert!(check_url("https://example.org/a?token=secret").is_ok());
-    }
-
-    #[test]
-    fn what_is_shown_holds_no_credentials() {
-        let url = Url::parse("https://me:secret@example.org/a.pmtiles?key=secret#x").unwrap();
-        assert_eq!(public_id(&url), "https://example.org/a.pmtiles");
-    }
-
-    #[test]
-    fn user_agent_rules() {
-        assert!(check_user_agent("").is_err());
-        assert!(check_user_agent("reqwest/0.13").is_err());
-        assert!(check_user_agent("curl/8.0").is_err());
-        assert!(check_user_agent("FreeSynergy-Maps/0.1 (+https://example.org)").is_ok());
-    }
-
-    #[test]
-    fn urls() {
-        assert!(check_url("https://tile.openstreetmap.org/0/0/0.png").is_err());
-        assert!(check_url("https://a.tile.openstreetmap.org/x").is_err());
-        assert!(check_url("ftp://example.org/a.pmtiles").is_err());
-        assert!(check_url("https://example.org/a.pmtiles").is_ok());
-    }
-}
+mod tests;

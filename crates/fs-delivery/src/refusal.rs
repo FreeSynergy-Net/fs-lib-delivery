@@ -4,6 +4,8 @@
 
 use fs_kernel_decision::{ProblemKind, ReasonCode, Ruling, Status, Why};
 use fs_kernel_registry::Keyed;
+use fs_types::coded::ErrorCode;
+use fs_types::contract_name::CheckedName;
 
 use crate::DeliveryCode;
 
@@ -15,6 +17,10 @@ pub type Verdict = Ruling<(), Refusal>;
 pub struct Refusal(DeliveryCode);
 
 impl Refusal {
+    pub(crate) fn new(code: DeliveryCode) -> Self {
+        Self(code)
+    }
+
     /// The code of this crate, to fail with.
     #[must_use]
     pub fn delivery_code(self) -> DeliveryCode {
@@ -22,12 +28,44 @@ impl Refusal {
     }
 }
 
+/// Pattern: Strategy – the one kind of problem a refusal is.
+struct Forbidden;
+
+impl Keyed for Forbidden {
+    fn key(&self) -> &'static str {
+        "forbidden"
+    }
+}
+
+impl ProblemKind for Forbidden {
+    fn status(&self) -> Status {
+        const STATUS: Status = Status::fixed(403);
+        STATUS
+    }
+}
+
+/// Used only if a code name ever stopped being a dotted word; a test walks all codes.
+const UNNAMED: ReasonCode = ReasonCode::fixed("delivery.refused");
+
 impl Why for Refusal {
     fn kind(&self) -> &'static dyn ProblemKind {
-        todo!()
+        &Forbidden
     }
 
     fn code(&self) -> ReasonCode {
-        todo!()
+        ReasonCode::parse(&format!("delivery.{}", self.0.as_str())).unwrap_or(UNNAMED)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_code_is_a_reason_of_its_own() {
+        for &code in DeliveryCode::ALL {
+            let reason = Refusal::new(code).code();
+            assert_eq!(reason.as_str(), format!("delivery.{}", code.as_str()));
+        }
     }
 }

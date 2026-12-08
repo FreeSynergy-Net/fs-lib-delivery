@@ -2,12 +2,14 @@
 //!
 //! Pattern: Value object – data of the source record, never code.
 
+use std::fmt;
 use std::num::NonZeroU32;
 use std::time::Duration;
 
+use fs_kernel_decision::Ruling;
 use fs_types::coded::Coded;
 
-use crate::{DeliveryCode, Verdict};
+use crate::{DeliveryCode, Refusal, Verdict};
 
 /// What someone wants to do with what a source gives. A closed set, decided in [`Terms::allows`] only.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,11 +48,49 @@ pub enum LoginNeed {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Attribution(String);
 
+impl Attribution {
+    /// The credit `text`.
+    ///
+    /// # Errors
+    /// `attribution`: empty or with control characters.
+    pub fn new(text: &str) -> Result<Self, Coded<DeliveryCode>> {
+        if text.trim().is_empty() || text.chars().any(char::is_control) {
+            return Err(Coded::new(DeliveryCode::Attribution));
+        }
+        Ok(Self(text.to_owned()))
+    }
+}
+
+impl fmt::Display for Attribution {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
 /// Pattern: Value object – at most so many requests in so much time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Rate {
     requests: NonZeroU32,
     per: Duration,
+}
+
+impl Rate {
+    /// `requests` in `per`.
+    ///
+    /// # Errors
+    /// `rate`: no request or no time.
+    pub fn new(requests: u32, per: Duration) -> Result<Self, Coded<DeliveryCode>> {
+        match NonZeroU32::new(requests) {
+            Some(requests) if !per.is_zero() => Ok(Self { requests, per }),
+            _ => Err(Coded::new(DeliveryCode::Rate)),
+        }
+    }
+
+    /// The shortest pause between two requests that keeps the rate.
+    #[must_use]
+    pub fn pause(&self) -> Duration {
+        self.per / self.requests.get()
+    }
 }
 
 /// Pattern: Value object – what a source allows. The default allows showing only.
@@ -65,14 +105,67 @@ pub struct Terms {
 }
 
 impl Terms {
+    /// The permissions of a source record.
+    #[must_use]
+    pub fn new(cache: Permission, offline: Permission, prefetch: Permission) -> Self {
+        Self {
+            cache,
+            offline,
+            prefetch,
+            ..Self::default()
+        }
+    }
+
+    /// With the credit the source asks.
+    #[must_use]
+    pub fn with_attribution(mut self, attribution: Attribution) -> Self {
+        self.attribution = Some(attribution);
+        self
+    }
+
+    /// With the rate the source asks.
+    #[must_use]
+    pub fn with_rate(mut self, rate: Rate) -> Self {
+        self.rate = Some(rate);
+        self
+    }
+
+    /// With the need to say who we are.
+    #[must_use]
+    pub fn with_login(mut self, login: LoginNeed) -> Self {
+        self.login = login;
+        self
+    }
+
     /// Whether `use_` is allowed.
     pub fn allows(&self, use_: Use) -> Verdict {
-        todo!()
+        let (permission, code) = match use_ {
+            Use::Show => return Ruling::Yes(()),
+            Use::Cache => (self.cache, DeliveryCode::TermsForbidCache),
+            Use::Offline => (self.offline, DeliveryCode::TermsForbidOffline),
+            Use::Prefetch => (self.prefetch, DeliveryCode::TermsForbidPrefetch),
+        };
+        match permission {
+            Permission::Allowed => Ruling::Yes(()),
+            Permission::Forbidden => Ruling::No(Refusal::new(code)),
+        }
     }
 
     /// The credit to show, if the source asks one.
     #[must_use]
     pub fn attribution(&self) -> Option<&Attribution> {
-        todo!()
+        self.attribution.as_ref()
+    }
+
+    /// The rate to keep, if the source asks one.
+    #[must_use]
+    pub fn rate(&self) -> Option<Rate> {
+        self.rate
+    }
+
+    /// Whether the source asks who we are.
+    #[must_use]
+    pub fn login(&self) -> LoginNeed {
+        self.login
     }
 }
