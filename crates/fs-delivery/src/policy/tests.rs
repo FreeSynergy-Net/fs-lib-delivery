@@ -1,4 +1,6 @@
 //! The checks of the source repo (fs-maps), against the default rules.
+//!
+//! Pattern: Table-driven test – one case per rule of the redirect and host policy.
 
 use super::*;
 

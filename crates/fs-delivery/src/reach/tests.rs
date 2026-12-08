@@ -1,4 +1,6 @@
 //! The client against a loopback server.
+//!
+//! Pattern: Test Double (Fake) – a loopback server stands in for the remote host.
 
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
