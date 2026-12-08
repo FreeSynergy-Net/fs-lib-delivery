@@ -1,0 +1,35 @@
+[package]
+name = "fs-delivery"
+description = "Outside sources and what they allow: redacted source ids, usage terms, rules of a remote request"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = ["freesynergy"]
+
+[features]
+# The http client behind `HttpReach`.
+http = ["dep:reqwest"]
+# The conformance kit of `Sourced` (`fs_delivery::kit`). Test equipment, never in `default`.
+conformance = ["dep:fs-conformance", "dep:async-trait"]
+
+[dependencies]
+fs-types = { version = "0.1.7", registry = "freesynergy" }
+# The decision standard: a verdict is a `Ruling`; a problem kind is `Keyed` (registry).
+fs-kernel-decision = { version = "0.6.3", registry = "freesynergy" }
+fs-kernel-registry = { version = "0.6.3", registry = "freesynergy" }
+fs-conformance = { version = "0.1.7", registry = "freesynergy", optional = true }
+async-trait = { version = "0.1", optional = true }
+# The foreign crates stay behind this crate: no type of theirs is in a public signature.
+url = "2"
+sha2 = "0.11"
+toml = "0.9"
+# The TLS choice of the stock (pmtiles `reqwest-rustls`).
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls"], optional = true }
+
+[dev-dependencies]
+# The shipped catalog is checked with the real reader of the settings declaration format.
+fs-settings = { version = "0.5.0", registry = "freesynergy" }
+tokio = { version = "1", features = ["rt", "macros", "net", "io-util"] }
+
