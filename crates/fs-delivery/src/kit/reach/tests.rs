@@ -18,8 +18,7 @@ impl Probe for Careless {
         _key: Option<&SourceKey>,
         _expect: Option<&DataVersion>,
     ) -> Result<RangeAnswer, DeliveryCode> {
-        let length = range.length().get() as usize + 1;
-        Ok(RangeAnswer::new(vec![0; length], None))
+        RangeAnswer::within(range, Vec::new(), None).map_err(|e| e.code())
     }
 }
 

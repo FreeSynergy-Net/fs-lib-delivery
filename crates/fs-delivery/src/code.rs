@@ -59,6 +59,8 @@ pub enum DeliveryCode {
     Range,
     /// A key was shown to a source it was not asked for.
     KeyForOtherSource,
+    /// A data version no header can hold.
+    DataVersion,
 }
 
 impl ErrorCode for DeliveryCode {
@@ -90,6 +92,7 @@ impl ErrorCode for DeliveryCode {
         Self::Http,
         Self::Range,
         Self::KeyForOtherSource,
+        Self::DataVersion,
     ];
 
     fn as_str(self) -> &'static str {
@@ -119,6 +122,7 @@ impl ErrorCode for DeliveryCode {
             Self::Http => "http",
             Self::Range => "range",
             Self::KeyForOtherSource => "key-for-other-source",
+            Self::DataVersion => "data-version",
         }
     }
 }

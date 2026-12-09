@@ -55,7 +55,7 @@ async fn read(
             .map_err(|e| e.code())?,
         None => None,
     };
-    let expect = expect.map(DataVersion::new);
+    let expect = expect.and_then(|v| DataVersion::parse(v).ok());
     f.probe
         .read(&address, range, key.as_ref(), expect.as_ref())
         .await

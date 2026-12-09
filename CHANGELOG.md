@@ -11,3 +11,5 @@
   `LoginNeed::Required(placement)`; kit `check_reach`.
 - TLS with `aws-lc-rs` only, configured per client.
 - A `SourceKey` fits the source it was asked for only (`key-for-other-source`); a refused redirect is `redirect`.
+- `RangeAnswer::within` (never more bytes than asked, from any transport), `DataVersion::parse` / `as_wire`, code
+  `data-version`; a server version that cannot be kept is no version.

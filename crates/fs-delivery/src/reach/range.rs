@@ -119,7 +119,8 @@ async fn read(
         .get(ETAG)
         .or_else(|| headers.get(LAST_MODIFIED))
         .and_then(|v| v.to_str().ok())
-        .map(DataVersion::new);
+        // One the base cannot keep is no version, not a failure of the read.
+        .and_then(|v| DataVersion::parse(v).ok());
     if expect.is_some() && expect != version.as_ref() {
         return Err(Coded::new(DeliveryCode::SourceModified));
     }
@@ -132,7 +133,7 @@ async fn read(
         }
         body.extend_from_slice(&chunk);
     }
-    Ok(RangeAnswer::new(body, version))
+    RangeAnswer::within(range, body, version)
 }
 
 /// The failure of the transport; the cause is dropped, it may name the address.

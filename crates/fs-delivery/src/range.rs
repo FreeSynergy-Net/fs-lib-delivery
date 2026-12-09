@@ -52,10 +52,27 @@ impl ByteRange {
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub struct DataVersion(String);
 
+/// The longest version text; what servers send is far shorter.
+const VERSION_BYTES: usize = 256;
+
 impl DataVersion {
-    #[cfg(feature = "http")]
-    pub(crate) fn new(text: &str) -> Self {
-        Self(text.to_owned())
+    /// A version as a server or a store writes it (an `ETag` or `Last-Modified` value): 1 to 256 bytes of visible
+    /// ASCII and space, what a header can hold.
+    ///
+    /// # Errors
+    /// `data-version`.
+    pub fn parse(wire: &str) -> Result<Self, Coded<DeliveryCode>> {
+        let plain = |b: u8| b == b' ' || b.is_ascii_graphic();
+        if wire.is_empty() || wire.len() > VERSION_BYTES || !wire.bytes().all(plain) {
+            return Err(Coded::new(DeliveryCode::DataVersion));
+        }
+        Ok(Self(wire.to_owned()))
+    }
+
+    /// The text, for a store or the wire only; `Debug` stays blind.
+    #[must_use]
+    pub fn as_wire(&self) -> &str {
+        &self.0
     }
 }
 
@@ -73,9 +90,20 @@ pub struct RangeAnswer {
 }
 
 impl RangeAnswer {
-    #[cfg(feature = "http")]
-    pub(crate) fn new(bytes: Vec<u8>, version: Option<DataVersion>) -> Self {
-        Self { bytes, version }
+    /// An answer of `bytes` to `asked`, from any transport. The object keeps its rule: never more bytes than asked.
+    ///
+    /// # Errors
+    /// `too-many-bytes`.
+    pub fn within(
+        asked: ByteRange,
+        bytes: Vec<u8>,
+        version: Option<DataVersion>,
+    ) -> Result<Self, Coded<DeliveryCode>> {
+        // A length past what this device can count is past what any body can reach.
+        if bytes.len() > usize::try_from(asked.length().get()).unwrap_or(usize::MAX) {
+            return Err(Coded::new(DeliveryCode::TooManyBytes));
+        }
+        Ok(Self { bytes, version })
     }
 
     /// The bytes.
@@ -96,3 +124,6 @@ impl fmt::Debug for RangeAnswer {
         write!(f, "RangeAnswer({} bytes)", self.bytes.len())
     }
 }
+
+#[cfg(test)]
+mod tests;
