@@ -7,6 +7,7 @@ use fs_kernel_decision::Ruling;
 use fs_types::coded::Coded;
 use reqwest::header::{AUTHORIZATION, ETAG, HeaderName, HeaderValue, LAST_MODIFIED, RANGE};
 use reqwest::{Method, Request, Response, StatusCode};
+use zeroize::Zeroizing;
 
 use super::HttpReach;
 use crate::{
@@ -18,9 +19,10 @@ impl HttpReach {
     /// is followed only on the same host; a query secret is not put on the new address.
     ///
     /// # Errors
-    /// The refusals of [`crate::RemoteRules::admit`]; `secret-needs-tls` (a key and not `https`, even where plain http
+    /// `key-for-other-source`; the refusals of [`crate::RemoteRules::admit`]; `secret-needs-tls` (a key and not `https`, even where plain http
     /// is allowed); `source-modified` (416, or a version other than `expect`); `range-unsupported` (not 206);
-    /// `too-many-bytes`; `http` (transport, a refused redirect included). None names the address or the secret.
+    /// `too-many-bytes`; `redirect` (one the rules do not follow); `http` (transport). None names the address or the
+    /// secret.
     pub async fn range(
         &self,
         address: &RemoteAddress,
@@ -29,11 +31,14 @@ impl HttpReach {
         expect: Option<&DataVersion>,
     ) -> Result<RangeAnswer, Coded<DeliveryCode>> {
         let request = self.request(address, range, key)?;
-        let response = self
-            .client
-            .execute(request)
-            .await
-            .map_err(|_| transport())?;
+        // The cause is looked at, never passed on: it may name the address.
+        let response = self.client.execute(request).await.map_err(|cause| {
+            if cause.is_redirect() {
+                Coded::new(DeliveryCode::Redirect)
+            } else {
+                transport()
+            }
+        })?;
         read(response, range, expect).await
     }
 
@@ -44,6 +49,12 @@ impl HttpReach {
         range: ByteRange,
         key: Option<&SourceKey>,
     ) -> Result<Request, Coded<DeliveryCode>> {
+        // First: a secret goes to the source it was asked for and to no other.
+        if let Some(key) = key
+            && *key.source() != address.id()
+        {
+            return Err(Coded::new(DeliveryCode::KeyForOtherSource));
+        }
         match self.rules.admit(address) {
             Ruling::Yes(()) => {}
             Ruling::No(refusal) => return Err(Coded::new(refusal.delivery_code())),
@@ -58,7 +69,11 @@ impl HttpReach {
             let secret = key.secret().expose_secret();
             match key.placement() {
                 SecretPlacement::Bearer => {
-                    header = Some((AUTHORIZATION, sensitive(&format!("Bearer {secret}"))?));
+                    // Sized once, so that no shorter copy is left behind; wiped when dropped.
+                    let mut text = Zeroizing::new(String::with_capacity(7 + secret.len()));
+                    text.push_str("Bearer ");
+                    text.push_str(secret);
+                    header = Some((AUTHORIZATION, sensitive(&text)?));
                 }
                 SecretPlacement::Header(name) => {
                     let name = HeaderName::from_bytes(name.as_str().as_bytes())

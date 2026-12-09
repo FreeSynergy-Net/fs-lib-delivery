@@ -9,4 +9,5 @@
 - `HttpReach::range` with `ByteRange`, `RangeAnswer`, `DataVersion` (range read moved from fs-maps); the secret of a
   source: `SecretPlacement`, `SecretHeader`, `SecretParam`, `SourceKey`, `Terms::key_for`,
   `LoginNeed::Required(placement)`; kit `check_reach`.
-- TLS with `ring` only, configured per client; `aws-lc-sys` is gone.
+- TLS with `aws-lc-rs` only, configured per client.
+- A `SourceKey` fits the source it was asked for only (`key-for-other-source`); a refused redirect is `redirect`.

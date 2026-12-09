@@ -80,3 +80,37 @@ fn a_range_ends_within_the_numbers() {
     let error = ByteRange::new(u64::MAX, two).unwrap_err();
     assert_eq!(error.code(), DeliveryCode::Range);
 }
+
+#[cfg(feature = "http")]
+#[tokio::test]
+async fn the_key_of_one_source_opens_no_connection_to_another() {
+    use std::net::TcpListener;
+
+    use fs_delivery::{HttpReach, RemoteAddress, RemoteRules, UserAgent};
+
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let rules = RemoteRules::default();
+    let address = |url: String| RemoteAddress::parse(&url, &rules).unwrap();
+    let other = address(format!("https://127.0.0.1:{port}/b"));
+    let agent = UserAgent::parse("FreeSynergy-test/0.1", &rules).unwrap();
+    let reach = HttpReach::new(&rules, &agent).unwrap();
+    let range = ByteRange::new(0, NonZeroU32::new(1).unwrap()).unwrap();
+    let asks = Terms::default().with_login(LoginNeed::Required(SecretPlacement::Bearer));
+    // Another host, and the same host with another path or query: all are other sources.
+    for own in [
+        "https://example.org/b".to_owned(),
+        format!("https://127.0.0.1:{port}/a"),
+        format!("https://127.0.0.1:{port}/b?x=1"),
+    ] {
+        let key = asks.key_for(&address(own).id(), &Vault(Some("s"))).unwrap();
+        let error = reach
+            .range(&other, range, key.as_ref(), None)
+            .await
+            .unwrap_err();
+        assert_eq!(error.code(), DeliveryCode::KeyForOtherSource);
+    }
+    let silence = listener.accept().unwrap_err();
+    assert_eq!(silence.kind(), std::io::ErrorKind::WouldBlock);
+}

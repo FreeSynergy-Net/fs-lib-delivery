@@ -57,6 +57,8 @@ pub enum DeliveryCode {
     Http,
     /// A byte range past the last number.
     Range,
+    /// A key was shown to a source it was not asked for.
+    KeyForOtherSource,
 }
 
 impl ErrorCode for DeliveryCode {
@@ -87,6 +89,7 @@ impl ErrorCode for DeliveryCode {
         Self::TooManyBytes,
         Self::Http,
         Self::Range,
+        Self::KeyForOtherSource,
     ];
 
     fn as_str(self) -> &'static str {
@@ -115,6 +118,7 @@ impl ErrorCode for DeliveryCode {
             Self::TooManyBytes => "too-many-bytes",
             Self::Http => "http",
             Self::Range => "range",
+            Self::KeyForOtherSource => "key-for-other-source",
         }
     }
 }

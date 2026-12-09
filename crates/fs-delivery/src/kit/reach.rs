@@ -104,7 +104,7 @@ impl Suite<ReachFixture> for ReachSuite {
     }
 
     fn rules(&self) -> Vec<Box<dyn Rule<ReachFixture>>> {
-        let all: [(&'static str, DeliveryKitCode, Holds); 6] = [
+        let all: [(&'static str, DeliveryKitCode, Holds); 7] = [
             ("reach.never-more-bytes", DeliveryKitCode::Bytes, |f| {
                 Box::pin(promises::never_more_bytes(f))
             }),
@@ -126,6 +126,11 @@ impl Suite<ReachFixture> for ReachSuite {
                 "reach.redirect-takes-no-secret",
                 DeliveryKitCode::Redirect,
                 |f| Box::pin(promises::redirect_takes_no_secret(f)),
+            ),
+            (
+                "reach.key-fits-its-source-only",
+                DeliveryKitCode::Placement,
+                |f| Box::pin(promises::key_fits_its_source_only(f)),
             ),
         ];
         all.into_iter()

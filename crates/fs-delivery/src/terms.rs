@@ -182,7 +182,7 @@ impl Terms {
             LoginNeed::Anonymous => Ok(None),
             LoginNeed::Required(placement) => credential
                 .attach(id)
-                .map(|secret| Some(SourceKey::new(secret, placement.clone())))
+                .map(|secret| Some(SourceKey::new(id.clone(), secret, placement.clone())))
                 .ok_or_else(|| Coded::new(DeliveryCode::LoginMissing)),
         }
     }

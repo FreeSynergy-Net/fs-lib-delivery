@@ -6,7 +6,7 @@ use std::fmt;
 
 use fs_types::coded::Coded;
 
-use crate::{DeliveryCode, Secret};
+use crate::{DeliveryCode, Secret, SourceId};
 
 /// Header names a secret never takes, whatever a source record says.
 const FORBIDDEN_HEADERS: &[&str] = &[
@@ -94,14 +94,26 @@ impl SecretParam {
 /// `HttpReach`.
 pub struct SourceKey {
     #[cfg_attr(not(feature = "http"), expect(dead_code))]
+    source: SourceId,
+    #[cfg_attr(not(feature = "http"), expect(dead_code))]
     secret: Secret,
     #[cfg_attr(not(feature = "http"), expect(dead_code))]
     placement: SecretPlacement,
 }
 
 impl SourceKey {
-    pub(crate) fn new(secret: Secret, placement: SecretPlacement) -> Self {
-        Self { secret, placement }
+    pub(crate) fn new(source: SourceId, secret: Secret, placement: SecretPlacement) -> Self {
+        Self {
+            source,
+            secret,
+            placement,
+        }
+    }
+
+    /// The source this key was asked for: it goes nowhere else.
+    #[cfg(feature = "http")]
+    pub(crate) fn source(&self) -> &SourceId {
+        &self.source
     }
 
     #[cfg(feature = "http")]

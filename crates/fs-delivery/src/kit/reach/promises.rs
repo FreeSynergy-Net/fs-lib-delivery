@@ -138,10 +138,34 @@ pub(super) async fn redirect_takes_no_secret(f: &ReachFixture) -> bool {
         // To another host or off TLS it is not followed: nothing arrives there.
         for path in ["/away", "/plain"] {
             let answer = read(f, &f.server.https(path), Some(placement.clone()), None).await;
-            if !fails(&answer, DeliveryCode::Http) || f.server.take().len() != 1 {
+            if !fails(&answer, DeliveryCode::Redirect) || f.server.take().len() != 1 {
                 return false;
             }
         }
     }
     true
+}
+
+pub(super) async fn key_fits_its_source_only(f: &ReachFixture) -> bool {
+    let rules = RemoteRules::default();
+    let address = |path| RemoteAddress::parse(&f.server.https(path), &rules).ok();
+    let (Some(placements), Some(own), Some(other)) =
+        (placements(), address("/gone"), address("/exact"))
+    else {
+        return false;
+    };
+    let Some(range) = NonZeroU32::new(ASKED).and_then(|n| ByteRange::new(0, n).ok()) else {
+        return false;
+    };
+    for (placement, _) in placements {
+        let terms = Terms::default().with_login(LoginNeed::Required(placement));
+        let Ok(Some(key)) = terms.key_for(&own.id(), &Vault) else {
+            return false;
+        };
+        let answer = f.probe.read(&other, range, Some(&key), None).await;
+        if !fails(&answer, DeliveryCode::KeyForOtherSource) {
+            return false;
+        }
+    }
+    f.server.take().is_empty()
 }

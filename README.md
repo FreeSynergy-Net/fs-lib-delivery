@@ -20,7 +20,13 @@ of a remote request. Not released yet.
 
 ## TLS
 
-One crypto provider, `ring`, set on each client; the crate never sets a process-wide default. This is a named
-exception to "pure Rust" (ADR 0032): `ring` carries C and assembly, but needs no cmake and is smaller than the
-alternative `aws-lc-sys`. rustls marks `ring` as deprecated since 0.23.48 because it has no post-quantum key exchange,
-so connections made here have none. To be swapped for a pure-Rust provider when one is audited.
+One crypto provider, `aws-lc-rs`, set on each client; the crate never sets a process-wide default. This is a named
+exception to "pure Rust" (ADR 0032): `aws-lc-sys` is a C library and needs cmake or a C toolchain for every target.
+Why this one: it is the provider rustls supports (`ring` is marked deprecated since 0.23.48) and it offers a
+post-quantum key exchange (X25519MLKEM768), first in the list. iOS is not built by us yet. To be swapped for a
+pure-Rust provider when one is audited and has ML-KEM.
+
+## Secrets in memory
+
+Wiped when dropped: our `Secret` and the bearer text we build. Not wiped: the copies of the transport (the header
+value, the address with a query secret, the buffers of the http and TLS libraries).
