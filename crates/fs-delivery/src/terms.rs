@@ -102,6 +102,7 @@ pub struct Terms {
     attribution: Option<Attribution>,
     rate: Option<Rate>,
     login: LoginNeed,
+    min_keep: Option<Duration>,
 }
 
 impl Terms {
@@ -137,6 +138,14 @@ impl Terms {
         self
     }
 
+    /// With the least time the source asks a cached copy to be kept before asking again (e.g. the seven days of
+    /// the OpenStreetMap Foundation). It says nothing about whether caching is allowed: that is [`Use::Cache`].
+    #[must_use]
+    pub fn with_min_keep(mut self, keep: Duration) -> Self {
+        self.min_keep = Some(keep);
+        self
+    }
+
     /// Whether `use_` is allowed.
     pub fn allows(&self, use_: Use) -> Verdict {
         let (permission, code) = match use_ {
@@ -161,6 +170,12 @@ impl Terms {
     #[must_use]
     pub fn rate(&self) -> Option<Rate> {
         self.rate
+    }
+
+    /// The least time a cached copy is to be kept, if the source asks one.
+    #[must_use]
+    pub fn min_keep(&self) -> Option<Duration> {
+        self.min_keep
     }
 
     /// Whether the source asks who we are.

@@ -13,3 +13,4 @@
 - A `SourceKey` fits the source it was asked for only (`key-for-other-source`); a refused redirect is `redirect`.
 - `RangeAnswer::within` (never more bytes than asked, from any transport), `DataVersion::parse` / `as_wire`, code
   `data-version`; a server version that cannot be kept is no version.
+- `Terms::with_min_keep` / `min_keep`: the least time a source asks a cached copy to be kept (additive).

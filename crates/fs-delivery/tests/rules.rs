@@ -111,3 +111,12 @@ fn terms_allow_only_what_they_say() {
     let rate = Rate::new(2, Duration::from_secs(1)).unwrap();
     assert_eq!(rate.pause(), Duration::from_millis(500));
 }
+
+#[test]
+fn a_keep_time_is_what_the_record_says_and_allows_nothing() {
+    assert_eq!(Terms::default().min_keep(), None);
+    let week = Duration::from_hours(168);
+    let terms = Terms::default().with_min_keep(week);
+    assert_eq!(terms.min_keep(), Some(week));
+    assert!(matches!(terms.allows(Use::Cache), Ruling::No(_)));
+}
