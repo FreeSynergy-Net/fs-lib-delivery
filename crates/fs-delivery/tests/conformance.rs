@@ -1,4 +1,6 @@
 //! A source of every kind of id runs the kit; mutants prove the rules can fail.
+//!
+//! Pattern: Test Double (mutant) – spoiled fixtures show that each rule can fail.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 

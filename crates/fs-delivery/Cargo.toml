@@ -10,9 +10,10 @@ publish = ["freesynergy"]
 
 [features]
 # The http client behind `HttpReach`.
-http = ["dep:reqwest"]
-# The conformance kit of `Sourced` (`fs_delivery::kit`). Test equipment, never in `default`.
-conformance = ["dep:fs-conformance", "dep:async-trait"]
+http = ["dep:reqwest", "dep:rustls", "dep:rustls-platform-verifier"]
+# The conformance kit of `Sourced` and, with `http`, of the range read (`fs_delivery::kit`). Test equipment, never in
+# `default`.
+conformance = ["dep:fs-conformance", "dep:async-trait", "dep:tokio", "dep:tokio-rustls", "dep:rcgen"]
 
 [dependencies]
 fs-types = { version = "0.1.7", registry = "freesynergy" }
@@ -25,14 +26,25 @@ async-trait = { version = "0.1", optional = true }
 url = "2"
 sha2 = "0.11"
 toml = "0.9"
-# The TLS choice of the stock (pmtiles `reqwest-rustls`).
-reqwest = { version = "0.13.5", default-features = false, features = ["rustls"], optional = true }
+# TLS: rustls with ONE crypto provider, `ring`, set on each client (see README). reqwest brings none.
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider"], optional = true }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"], optional = true }
+rustls-platform-verifier = { version = "0.7", optional = true }
+# The kit's loopback server.
+tokio = { version = "1", features = ["rt", "net", "io-util"], optional = true }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"], optional = true }
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "ring"], optional = true }
 
 [dev-dependencies]
 fs-kernel-decision = { version = "0.6.3", registry = "freesynergy" }
 # The shipped catalog is checked with the real reader of the settings declaration format.
 fs-settings = { version = "0.5.0", registry = "freesynergy" }
 tokio = { version = "1", features = ["rt", "macros", "net", "io-util"] }
+# The test that no log line holds a secret.
+log = "0.4"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "ring"] }
 
 [[test]]
 name = "conformance"

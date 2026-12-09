@@ -9,7 +9,7 @@ use std::time::Duration;
 use fs_kernel_decision::Ruling;
 use fs_types::coded::Coded;
 
-use crate::{DeliveryCode, Refusal, Verdict};
+use crate::{Credential, DeliveryCode, Refusal, SecretPlacement, SourceId, SourceKey, Verdict};
 
 /// What someone wants to do with what a source gives. A closed set, decided in [`Terms::allows`] only.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,13 +35,13 @@ pub enum Permission {
 }
 
 /// Whether a source asks who we are.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum LoginNeed {
     /// Anyone may ask.
     #[default]
     Anonymous,
-    /// A [`crate::Credential`] is needed.
-    Required,
+    /// A [`crate::Credential`] is needed, and sent as the placement says.
+    Required(SecretPlacement),
 }
 
 /// Pattern: Value object – the credit a source asks to be shown, e.g. "© OpenStreetMap contributors".
@@ -165,7 +165,25 @@ impl Terms {
 
     /// Whether the source asks who we are.
     #[must_use]
-    pub fn login(&self) -> LoginNeed {
-        self.login
+    pub fn login(&self) -> &LoginNeed {
+        &self.login
+    }
+
+    /// The key this source needs from `credential`; `None` for an anonymous source, which is never asked for one.
+    ///
+    /// # Errors
+    /// `login-missing`: the source needs a login and there is no secret for `id`.
+    pub fn key_for(
+        &self,
+        id: &SourceId,
+        credential: &dyn Credential,
+    ) -> Result<Option<SourceKey>, Coded<DeliveryCode>> {
+        match &self.login {
+            LoginNeed::Anonymous => Ok(None),
+            LoginNeed::Required(placement) => credential
+                .attach(id)
+                .map(|secret| Some(SourceKey::new(secret, placement.clone())))
+                .ok_or_else(|| Coded::new(DeliveryCode::LoginMissing)),
+        }
     }
 }

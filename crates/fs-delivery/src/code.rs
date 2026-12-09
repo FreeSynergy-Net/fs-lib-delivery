@@ -39,6 +39,24 @@ pub enum DeliveryCode {
     TermsForbidOffline,
     /// The terms of the source forbid loading ahead.
     TermsForbidPrefetch,
+    /// The source needs a login and there is no secret for it.
+    LoginMissing,
+    /// A secret would go over a connection without TLS.
+    SecretNeedsTls,
+    /// A header name that may not carry a secret.
+    SecretHeader,
+    /// A name that is no query parameter.
+    SecretParam,
+    /// The data of the source changed.
+    SourceModified,
+    /// The source does not answer with the asked part.
+    RangeUnsupported,
+    /// The source sent more than was asked.
+    TooManyBytes,
+    /// The request failed.
+    Http,
+    /// A byte range past the last number.
+    Range,
 }
 
 impl ErrorCode for DeliveryCode {
@@ -60,6 +78,15 @@ impl ErrorCode for DeliveryCode {
         Self::TermsForbidCache,
         Self::TermsForbidOffline,
         Self::TermsForbidPrefetch,
+        Self::LoginMissing,
+        Self::SecretNeedsTls,
+        Self::SecretHeader,
+        Self::SecretParam,
+        Self::SourceModified,
+        Self::RangeUnsupported,
+        Self::TooManyBytes,
+        Self::Http,
+        Self::Range,
     ];
 
     fn as_str(self) -> &'static str {
@@ -79,6 +106,15 @@ impl ErrorCode for DeliveryCode {
             Self::TermsForbidCache => "terms-forbid-cache",
             Self::TermsForbidOffline => "terms-forbid-offline",
             Self::TermsForbidPrefetch => "terms-forbid-prefetch",
+            Self::LoginMissing => "login-missing",
+            Self::SecretNeedsTls => "secret-needs-tls",
+            Self::SecretHeader => "secret-header",
+            Self::SecretParam => "secret-param",
+            Self::SourceModified => "source-modified",
+            Self::RangeUnsupported => "range-unsupported",
+            Self::TooManyBytes => "too-many-bytes",
+            Self::Http => "http",
+            Self::Range => "range",
         }
     }
 }

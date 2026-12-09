@@ -6,3 +6,7 @@
   `RemoteRules` (profile data under `fs.delivery.remote.*`, ceilings and floors in code), `UserAgent`, `Credential`,
   `Secret`, `HttpReach` (feature `http`), conformance kit (feature `conformance`). Usage policy and http client moved
   from fs-maps.
+- `HttpReach::range` with `ByteRange`, `RangeAnswer`, `DataVersion` (range read moved from fs-maps); the secret of a
+  source: `SecretPlacement`, `SecretHeader`, `SecretParam`, `SourceKey`, `Terms::key_for`,
+  `LoginNeed::Required(placement)`; kit `check_reach`.
+- TLS with `ring` only, configured per client; `aws-lc-sys` is gone.

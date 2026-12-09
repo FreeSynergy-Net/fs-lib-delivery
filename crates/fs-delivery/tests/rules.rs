@@ -1,4 +1,6 @@
 //! The public promises: ceilings and floors hold, credentials never show, the shipped catalog is a catalog.
+//!
+//! Pattern: Specification – each test is one public promise.
 
 use std::time::Duration;
 

@@ -12,17 +12,40 @@ pub enum DeliveryKitCode {
     Shown,
     /// Two calls gave two answers.
     Unstable,
+    /// More bytes than asked, or not the asked ones.
+    Bytes,
+    /// A bad answer of a server was not told as what it is.
+    Answer,
+    /// A secret went without TLS.
+    Tls,
+    /// A secret was not where the source wants it, or also elsewhere.
+    Placement,
+    /// A redirect took a secret along.
+    Redirect,
 }
 
 impl ErrorCode for DeliveryKitCode {
     const PREFIX: &'static str = "delivery-kit-error-";
 
-    const ALL: &'static [Self] = &[Self::Shown, Self::Unstable];
+    const ALL: &'static [Self] = &[
+        Self::Shown,
+        Self::Unstable,
+        Self::Bytes,
+        Self::Answer,
+        Self::Tls,
+        Self::Placement,
+        Self::Redirect,
+    ];
 
     fn as_str(self) -> &'static str {
         match self {
             Self::Shown => "shown",
             Self::Unstable => "unstable",
+            Self::Bytes => "bytes",
+            Self::Answer => "answer",
+            Self::Tls => "tls",
+            Self::Placement => "placement",
+            Self::Redirect => "redirect",
         }
     }
 }

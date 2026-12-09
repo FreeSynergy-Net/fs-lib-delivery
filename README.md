@@ -15,3 +15,12 @@ of a remote request. Not released yet.
 ## For developers
 
 - Crate `fs-delivery`. Licence: MIT OR Apache-2.0.
+- Feature `http`: `HttpReach` and its range read. A secret goes only over `https`, only where the source record says
+  (bearer, a named header, a query parameter), and never into an id, cache key, error, `Debug` or log line.
+
+## TLS
+
+One crypto provider, `ring`, set on each client; the crate never sets a process-wide default. This is a named
+exception to "pure Rust" (ADR 0032): `ring` carries C and assembly, but needs no cmake and is smaller than the
+alternative `aws-lc-sys`. rustls marks `ring` as deprecated since 0.23.48 because it has no post-quantum key exchange,
+so connections made here have none. To be swapped for a pure-Rust provider when one is audited.

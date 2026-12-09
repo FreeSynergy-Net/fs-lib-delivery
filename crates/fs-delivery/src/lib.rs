@@ -10,11 +10,15 @@ mod code;
 mod credential;
 #[cfg(feature = "conformance")]
 pub mod kit;
+#[cfg(all(feature = "http", any(test, feature = "conformance")))]
+mod loopback;
 mod policy;
+mod range;
 #[cfg(feature = "http")]
 mod reach;
 mod refusal;
 mod rules;
+mod secret_place;
 mod source_id;
 mod sourced;
 mod terms;
@@ -23,10 +27,12 @@ mod user_agent;
 pub use address::RemoteAddress;
 pub use code::DeliveryCode;
 pub use credential::{Credential, Secret};
+pub use range::{ByteRange, DataVersion, RangeAnswer};
 #[cfg(feature = "http")]
 pub use reach::HttpReach;
 pub use refusal::{Refusal, Verdict};
 pub use rules::{PlainHttp, RemoteRuleValues, RemoteRules};
+pub use secret_place::{SecretHeader, SecretParam, SecretPlacement, SourceKey};
 pub use source_id::{CacheKey, SourceId};
 pub use sourced::{Reach, Sourced};
 pub use terms::{Attribution, LoginNeed, Permission, Rate, Terms, Use};

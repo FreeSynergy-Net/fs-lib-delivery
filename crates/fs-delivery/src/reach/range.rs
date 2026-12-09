@@ -1,138 +1,136 @@
-//! Range requests to a remote archive, within the usage policy and the limits.
+//! One range read, within the usage policy and the limits.
 //!
-//! Pattern: Adapter over `reqwest` behind `AsyncBackend` — the backend of the `pmtiles` crate reads
-//! whatever body a server sends. This one stops at what was asked for, follows a redirect only if the
-//! policy allows it, and keeps the URL, whose query may hold a token, out of its errors and out of
-//! every `Referer`.
+//! Pattern: Facade over `reqwest` – it stops at what was asked for, puts the secret in the one place the source wants
+//! and keeps address and secret out of every error. The only place that decides where a secret goes.
 
-use std::time::Duration;
+use fs_kernel_decision::Ruling;
+use fs_types::coded::Coded;
+use reqwest::header::{AUTHORIZATION, ETAG, HeaderName, HeaderValue, LAST_MODIFIED, RANGE};
+use reqwest::{Method, Request, Response, StatusCode};
 
-use bytes::BytesMut;
-use pmtiles::reqwest::header::{ETAG, HeaderValue, LAST_MODIFIED, RANGE};
-use pmtiles::reqwest::{Client, Method, Request, StatusCode, Url, redirect};
-use pmtiles::{AsyncBackend, BackendResponse, PmtError, PmtResult};
+use super::HttpReach;
+use crate::{
+    ByteRange, DataVersion, DeliveryCode, RangeAnswer, RemoteAddress, SecretPlacement, SourceKey,
+};
 
-use super::policy::{check_user_agent, redirect_allowed};
-use crate::error::Result;
-
-const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
-const READ_TIMEOUT: Duration = Duration::from_secs(15);
-const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
-const MAX_REDIRECTS: usize = 5;
-
-/// The client of a remote source. A User-Agent no header can hold fails here, at the start.
-pub(super) fn http_client(user_agent: &str) -> Result<Client> {
-    check_user_agent(user_agent)?;
-    let policy = redirect::Policy::custom(|attempt| {
-        let allowed = attempt.previous().len() <= MAX_REDIRECTS
-            && attempt
-                .previous()
-                .last()
-                .is_some_and(|from| redirect_allowed(from, attempt.url()));
-        if allowed {
-            attempt.follow()
-        } else {
-            attempt.error("the usage policy refuses this redirect")
-        }
-    });
-    let client = Client::builder()
-        .user_agent(user_agent)
-        .connect_timeout(CONNECT_TIMEOUT)
-        .read_timeout(READ_TIMEOUT)
-        .timeout(REQUEST_TIMEOUT)
-        .redirect(policy)
-        .referer(false)
-        .build()
-        .map_err(pmtiles::reqwest::Error::without_url)?;
-    Ok(client)
-}
-
-fn clean(e: pmtiles::reqwest::Error) -> PmtError {
-    PmtError::Http(e.without_url())
-}
-
-/// One remote archive.
-pub(super) struct HttpBackend {
-    pub(super) client: Client,
-    pub(super) url: Url,
-}
-
-impl AsyncBackend for HttpBackend {
-    async fn read(&self, offset: u64, length: usize) -> PmtResult<BackendResponse> {
-        // A tile of no bytes asks for nothing; `offset + 0 - 1` would also wrap at offset 0.
-        if length == 0 {
-            return Ok(BackendResponse {
-                bytes: bytes::Bytes::new(),
-                data_version_string: None,
-            });
-        }
-        let end = offset
-            .checked_add(length as u64 - 1)
-            .ok_or_else(|| PmtError::Reading(std::io::ErrorKind::InvalidInput.into()))?;
-        let range = HeaderValue::try_from(format!("bytes={offset}-{end}"))?;
-        let mut request = Request::new(Method::GET, self.url.clone());
-        request.headers_mut().insert(RANGE, range);
-        let response = self.client.execute(request).await.map_err(clean)?;
-        // A directory pointed past the end: the archive got smaller since it was opened.
-        if response.status() == StatusCode::RANGE_NOT_SATISFIABLE {
-            return Err(PmtError::SourceModified);
-        }
-        let mut response = response.error_for_status().map_err(clean)?;
-        if response.status() != StatusCode::PARTIAL_CONTENT {
-            return Err(PmtError::RangeRequestsUnsupported);
-        }
-        let headers = response.headers();
-        let version = headers
-            .get(ETAG)
-            .or_else(|| headers.get(LAST_MODIFIED))
-            .and_then(|v| v.to_str().ok())
-            .map(str::to_owned);
-        let mut body = BytesMut::new();
-        while let Some(chunk) = response.chunk().await.map_err(clean)? {
-            if body.len() + chunk.len() > length {
-                let got = body.len() + chunk.len();
-                return Err(PmtError::UnexpectedNumberOfBytesReturned(length, got));
-            }
-            body.extend_from_slice(&chunk);
-        }
-        Ok(BackendResponse {
-            bytes: body.freeze(),
-            data_version_string: version,
-        })
+impl HttpReach {
+    /// One range read. Asks the rules for `address` again first: they may be stricter than at parse time. A redirect
+    /// is followed only on the same host; a query secret is not put on the new address.
+    ///
+    /// # Errors
+    /// The refusals of [`crate::RemoteRules::admit`]; `secret-needs-tls` (a key and not `https`, even where plain http
+    /// is allowed); `source-modified` (416, or a version other than `expect`); `range-unsupported` (not 206);
+    /// `too-many-bytes`; `http` (transport, a refused redirect included). None names the address or the secret.
+    pub async fn range(
+        &self,
+        address: &RemoteAddress,
+        range: ByteRange,
+        key: Option<&SourceKey>,
+        expect: Option<&DataVersion>,
+    ) -> Result<RangeAnswer, Coded<DeliveryCode>> {
+        let request = self.request(address, range, key)?;
+        let response = self
+            .client
+            .execute(request)
+            .await
+            .map_err(|_| transport())?;
+        read(response, range, expect).await
     }
+
+    /// The request, checked: nothing leaves the device before this said yes.
+    fn request(
+        &self,
+        address: &RemoteAddress,
+        range: ByteRange,
+        key: Option<&SourceKey>,
+    ) -> Result<Request, Coded<DeliveryCode>> {
+        match self.rules.admit(address) {
+            Ruling::Yes(()) => {}
+            Ruling::No(refusal) => return Err(Coded::new(refusal.delivery_code())),
+            Ruling::Nothing | Ruling::NotYet(_) => return Err(transport()),
+        }
+        let mut url = address.url().clone();
+        if key.is_some() && url.scheme() != "https" {
+            return Err(Coded::new(DeliveryCode::SecretNeedsTls));
+        }
+        let mut header = None;
+        if let Some(key) = key {
+            let secret = key.secret().expose_secret();
+            match key.placement() {
+                SecretPlacement::Bearer => {
+                    header = Some((AUTHORIZATION, sensitive(&format!("Bearer {secret}"))?));
+                }
+                SecretPlacement::Header(name) => {
+                    let name = HeaderName::from_bytes(name.as_str().as_bytes())
+                        .map_err(|_| Coded::new(DeliveryCode::SecretHeader))?;
+                    header = Some((name, sensitive(secret)?));
+                }
+                // Added to this request only: the address, its id and its cache key never hold it.
+                SecretPlacement::Query(name) => {
+                    url.query_pairs_mut().append_pair(name.as_str(), secret);
+                }
+            }
+        }
+        let wanted = format!("bytes={}-{}", range.offset(), range.last());
+        let wanted = HeaderValue::try_from(wanted).map_err(|_| transport())?;
+        let mut request = Request::new(Method::GET, url);
+        request.headers_mut().insert(RANGE, wanted);
+        if let Some((name, value)) = header {
+            request.headers_mut().insert(name, value);
+        }
+        Ok(request)
+    }
+}
+
+/// The answer, if it is the asked part of the expected data.
+async fn read(
+    mut response: Response,
+    range: ByteRange,
+    expect: Option<&DataVersion>,
+) -> Result<RangeAnswer, Coded<DeliveryCode>> {
+    let status = response.status();
+    // Asked past the end: the data got smaller since it was last read.
+    if status == StatusCode::RANGE_NOT_SATISFIABLE {
+        return Err(Coded::new(DeliveryCode::SourceModified));
+    }
+    if status.is_client_error() || status.is_server_error() {
+        return Err(transport());
+    }
+    if status != StatusCode::PARTIAL_CONTENT {
+        return Err(Coded::new(DeliveryCode::RangeUnsupported));
+    }
+    let headers = response.headers();
+    let version = headers
+        .get(ETAG)
+        .or_else(|| headers.get(LAST_MODIFIED))
+        .and_then(|v| v.to_str().ok())
+        .map(DataVersion::new);
+    if expect.is_some() && expect != version.as_ref() {
+        return Err(Coded::new(DeliveryCode::SourceModified));
+    }
+    // A length past what this device can count is past what any body can reach.
+    let length = usize::try_from(range.length().get()).unwrap_or(usize::MAX);
+    let mut body = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(|_| transport())? {
+        if chunk.len() > length - body.len() {
+            return Err(Coded::new(DeliveryCode::TooManyBytes));
+        }
+        body.extend_from_slice(&chunk);
+    }
+    Ok(RangeAnswer::new(body, version))
+}
+
+/// The failure of the transport; the cause is dropped, it may name the address.
+fn transport() -> Coded<DeliveryCode> {
+    Coded::new(DeliveryCode::Http)
+}
+
+/// A header value no `Debug` prints.
+fn sensitive(value: &str) -> Result<HeaderValue, Coded<DeliveryCode>> {
+    let mut value = HeaderValue::from_str(value).map_err(|_| transport())?;
+    value.set_sensitive(true);
+    Ok(value)
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::testutil::{RangeServer, write_fixture};
-
-    #[tokio::test]
-    async fn a_read_of_nothing_or_past_the_end_of_numbers_does_not_panic() {
-        let backend = HttpBackend {
-            client: http_client("FreeSynergy-Maps-test/0.2").unwrap(),
-            url: Url::parse("http://127.0.0.1:9/never-asked").unwrap(),
-        };
-        assert!(backend.read(0, 0).await.unwrap().bytes.is_empty());
-        assert!(backend.read(u64::MAX, 2).await.is_err());
-    }
-
-    #[tokio::test]
-    async fn a_body_longer_than_asked_is_not_kept() {
-        let dir = tempfile::tempdir().unwrap();
-        let file = dir.path().join("a.pmtiles");
-        write_fixture(&file, 1).await.unwrap();
-        let server = RangeServer::start(&file).await.unwrap();
-        let backend = HttpBackend {
-            client: http_client("FreeSynergy-Maps-test/0.2").unwrap(),
-            url: Url::parse(&server.url).unwrap(),
-        };
-        assert_eq!(backend.read(0, 100).await.unwrap().bytes.len(), 100);
-        server.pad_answers(1);
-        let e = backend.read(0, 100).await.unwrap_err();
-        assert!(
-            matches!(e, PmtError::UnexpectedNumberOfBytesReturned(100, 101)),
-            "{e:?}"
-        );
-    }
-}
+mod tests;
