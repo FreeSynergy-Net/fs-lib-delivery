@@ -16,11 +16,11 @@ http = ["dep:reqwest", "dep:rustls", "dep:rustls-platform-verifier", "dep:zeroiz
 conformance = ["dep:fs-conformance", "dep:async-trait", "dep:tokio", "dep:tokio-rustls", "dep:rcgen"]
 
 [dependencies]
-fs-types = { version = "0.1.7", registry = "freesynergy" }
+fs-types = { version = "0.1", registry = "freesynergy" }
 # The decision standard: a verdict is a `Ruling`; a problem kind is `Keyed` (registry).
-fs-kernel-decision = { version = "0.6.3", registry = "freesynergy" }
-fs-kernel-registry = { version = "0.6.3", registry = "freesynergy" }
-fs-conformance = { version = "0.1.7", registry = "freesynergy", optional = true }
+fs-kernel-decision = { version = "0.7.0", registry = "freesynergy" }
+fs-kernel-registry = { version = "0.7.0", registry = "freesynergy" }
+fs-conformance = { version = "0.1", registry = "freesynergy", optional = true }
 async-trait = { version = "0.1", optional = true }
 # The foreign crates stay behind this crate: no type of theirs is in a public signature.
 url = "2"
@@ -38,9 +38,9 @@ tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc
 rcgen = { version = "0.14", default-features = false, features = ["crypto", "aws_lc_rs"], optional = true }
 
 [dev-dependencies]
-fs-kernel-decision = { version = "0.6.3", registry = "freesynergy" }
+fs-kernel-decision = { version = "0.7.0", registry = "freesynergy" }
 # The shipped catalog is checked with the real reader of the settings declaration format.
-fs-settings = { version = "0.5.0", registry = "freesynergy" }
+fs-settings = { version = "0.7.0", registry = "freesynergy" }
 tokio = { version = "1", features = ["rt", "macros", "net", "io-util"] }
 # The test that no log line holds a secret.
 log = "0.4"
