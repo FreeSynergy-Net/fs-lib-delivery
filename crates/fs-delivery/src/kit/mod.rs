@@ -5,11 +5,15 @@
 //! each rule can fail.
 
 mod code;
+mod credits;
 #[cfg(feature = "http")]
 mod reach;
+mod record;
 mod sourced;
 
 pub use code::DeliveryKitCode;
+pub use credits::{CreditsFixture, CreditsSuite, check_credit_surface};
 #[cfg(feature = "http")]
 pub use reach::{ReachFixture, ReachSuite, check_reach};
+pub use record::{RecordCase, RecordFixture, RecordSuite, check_source_record};
 pub use sourced::{SourcedFixture, SourcedSuite, check_sourced};

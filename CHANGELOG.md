@@ -14,3 +14,7 @@
 - `RangeAnswer::within` (never more bytes than asked, from any transport), `DataVersion::parse` / `as_wire`, code
   `data-version`; a server version that cannot be kept is no version.
 - `Terms::with_min_keep` / `min_keep`: the least time a source asks a cached copy to be kept (additive).
+- Source record, interfaces only (SC-2, bodies `todo!()` until SC-3): `SourceRecord` (extends `Sourced` through `Recorded`),
+  `EndpointTemplate`, `CredentialSlot`, `PlacementsOffered`, `Checked`, `SourcePages`, `StaleLimit`, `Status`, `Cells`,
+  `Credits` and the port `CreditSurface`; kit `check_source_record` and `check_credit_surface`; new codes; settings
+  `fs.delivery.record.*` (the stale limits as data).

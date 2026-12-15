@@ -1,0 +1,12 @@
+# Checklist: fs-lib-delivery
+
+What is left to complete this repo.
+
+## Source record (SC-2 interfaces landed on this branch; SC-3 bodies)
+
+- [ ] SC-3 (level 2): bodies of `SourceRecord` (`draft`, `with_*`, `verified`, `enable`, `disable`, `age`, `import`, `export`: TOML in and out, an `enabled` record with open cells is refused at import), `Cell`/`Cells`, `Checked::staleness`, `StaleLimit::from_values` and `shipped` (reads `fs.delivery.record.recheck-after-days` / `disable-after-days` from `catalog/settings.toml`), `EndpointTemplate` (parse, slots, `address`), `Placeholder`, `Filling`, `CredentialSlot::parse` (refuses secret shapes), `PlacementsOffered`, `Credits::of`.
+- [ ] SC-3: kit rows of `check_source_record` (nine: endpoint-has-no-secret, terms-complete, attribution-present, licence-resolves, credential-is-slot, forbidden-host-floor, unverified-not-enabled, stale, secret-not-in-query) with a mutant per rule that makes it fail.
+- [ ] SC-3: kit row `credits.never-hidden` of `check_credit_surface` (the attribution floor) with its mutant.
+- [ ] SC-3: texts of the new codes (de/en) for the catalog the host shows.
+- [ ] The licence of a record resolves by `fs-kernel-license::KnownPolicies`, but `LicenseName` has no public way to list the keys of an expression: ask the interfaces repo for a public `LicenseName::keys()` (or the check parses simple names only until then).
+- [ ] DEV dependency: `fs-kernel-license` is a git dependency on the interfaces rev 25fb5d99 (it is not served by the registry yet): replace by the registry pin `version = "0.7.0", registry = "freesynergy"` when it is served.

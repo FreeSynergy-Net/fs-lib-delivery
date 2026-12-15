@@ -61,6 +61,28 @@ pub enum DeliveryCode {
     KeyForOtherSource,
     /// A data version no header can hold.
     DataVersion,
+    /// An endpoint template that is no address with named slots.
+    EndpointTemplate,
+    /// A key or token in the query of an endpoint template.
+    EndpointSecret,
+    /// A cell name that is empty or has a character a name must not have.
+    RecordCell,
+    /// A vault slot name that is no dotted name, or looks like a secret.
+    CredentialSlot,
+    /// A limit of zero days, or disabling before the warning.
+    StaleLimit,
+    /// A record with an open cell or without a check cannot be enabled.
+    RecordUnverified,
+    /// The check of a record is older than the disabling limit.
+    RecordStale,
+    /// A record without a complete terms row or a needed attribution.
+    RecordIncomplete,
+    /// A record text that has not the shape of a record.
+    RecordWire,
+    /// A licence reference that is not an SPDX expression or is unknown.
+    LicenceName,
+    /// A key placed in the URL query while the provider also takes a header.
+    SecretInQuery,
 }
 
 impl ErrorCode for DeliveryCode {
@@ -93,6 +115,17 @@ impl ErrorCode for DeliveryCode {
         Self::Range,
         Self::KeyForOtherSource,
         Self::DataVersion,
+        Self::EndpointTemplate,
+        Self::EndpointSecret,
+        Self::RecordCell,
+        Self::CredentialSlot,
+        Self::StaleLimit,
+        Self::RecordUnverified,
+        Self::RecordStale,
+        Self::RecordIncomplete,
+        Self::RecordWire,
+        Self::LicenceName,
+        Self::SecretInQuery,
     ];
 
     fn as_str(self) -> &'static str {
@@ -123,6 +156,17 @@ impl ErrorCode for DeliveryCode {
             Self::Range => "range",
             Self::KeyForOtherSource => "key-for-other-source",
             Self::DataVersion => "data-version",
+            Self::EndpointTemplate => "endpoint-template",
+            Self::EndpointSecret => "endpoint-secret",
+            Self::RecordCell => "record-cell",
+            Self::CredentialSlot => "credential-slot",
+            Self::StaleLimit => "stale-limit",
+            Self::RecordUnverified => "record-unverified",
+            Self::RecordStale => "record-stale",
+            Self::RecordIncomplete => "record-incomplete",
+            Self::RecordWire => "record-wire",
+            Self::LicenceName => "licence-name",
+            Self::SecretInQuery => "secret-in-query",
         }
     }
 }

@@ -22,6 +22,24 @@ pub enum DeliveryKitCode {
     Placement,
     /// A redirect took a secret along.
     Redirect,
+    /// An endpoint holds a secret or an address the rules refuse.
+    Endpoint,
+    /// A terms row is incomplete on a record that is enabled.
+    Terms,
+    /// An attribution is missing on a record, or a viewer hides one.
+    Credit,
+    /// A licence reference that does not resolve.
+    Licence,
+    /// A credential that is not a slot name.
+    Slot,
+    /// A record or a profile edit got past a forbidden-host floor.
+    Floor,
+    /// A record with open cells is enabled.
+    Unverified,
+    /// A record whose check is past the limit is still enabled.
+    Stale,
+    /// A key goes in the URL query while a header is offered.
+    Query,
 }
 
 impl ErrorCode for DeliveryKitCode {
@@ -35,6 +53,15 @@ impl ErrorCode for DeliveryKitCode {
         Self::Tls,
         Self::Placement,
         Self::Redirect,
+        Self::Endpoint,
+        Self::Terms,
+        Self::Credit,
+        Self::Licence,
+        Self::Slot,
+        Self::Floor,
+        Self::Unverified,
+        Self::Stale,
+        Self::Query,
     ];
 
     fn as_str(self) -> &'static str {
@@ -46,6 +73,15 @@ impl ErrorCode for DeliveryKitCode {
             Self::Tls => "tls",
             Self::Placement => "placement",
             Self::Redirect => "redirect",
+            Self::Endpoint => "endpoint",
+            Self::Terms => "terms",
+            Self::Credit => "credit",
+            Self::Licence => "licence",
+            Self::Slot => "slot",
+            Self::Floor => "floor",
+            Self::Unverified => "unverified",
+            Self::Stale => "stale",
+            Self::Query => "query",
         }
     }
 }

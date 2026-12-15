@@ -20,6 +20,9 @@ fs-kernel-types = { version = "0.1.13", registry = "freesynergy" }
 # The decision standard: a verdict is a `Ruling`; a problem kind is `Keyed` (registry).
 fs-kernel-decision = { version = "0.7.0", registry = "freesynergy" }
 fs-kernel-registry = { version = "0.7.0", registry = "freesynergy" }
+# The licence of a record is a reference, `LicenseName`. DEV-ONLY git dependency on the interfaces rev of the root patch
+# (the crate is not served by the registry yet; card: replace by the registry pin when served).
+fs-kernel-license = { version = "0.7.0", git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "25fb5d99984ad8445dc3899a5828a9ece6b12534" }
 fs-kernel-types-conformance = { version = "0.1.13", registry = "freesynergy", optional = true }
 async-trait = { version = "0.1", optional = true }
 # The foreign crates stay behind this crate: no type of theirs is in a public signature.

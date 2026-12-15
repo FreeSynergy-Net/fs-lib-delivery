@@ -16,6 +16,7 @@ mod policy;
 mod range;
 #[cfg(feature = "http")]
 mod reach;
+mod record;
 mod refusal;
 mod rules;
 mod secret_place;
@@ -30,6 +31,11 @@ pub use credential::{Credential, Secret};
 pub use range::{ByteRange, DataVersion, RangeAnswer};
 #[cfg(feature = "http")]
 pub use reach::HttpReach;
+pub use record::{
+    Cell, Cells, Checked, CredentialSlot, CreditSurface, Credits, Days, EndpointTemplate, Filling,
+    Placeholder, PlacementsOffered, Recorded, SourcePage, SourcePages, SourceRecord, StaleLimit,
+    StaleLimitValues, Staleness, Status,
+};
 pub use refusal::{Refusal, Verdict};
 pub use rules::{PlainHttp, RemoteRuleValues, RemoteRules};
 pub use secret_place::{SecretHeader, SecretParam, SecretPlacement, SourceKey};

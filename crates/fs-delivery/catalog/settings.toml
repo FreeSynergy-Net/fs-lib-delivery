@@ -43,3 +43,16 @@ owner = "fs.delivery"
 key = "fs.delivery.remote.generic-agents"
 group = "network"
 schema = { type = "string", maxLength = 4000, default = "reqwest curl/ python-requests okhttp go-http-client java/" }
+
+# How old the check of a source record may get (a profile may be stricter, never looser; the disabling is never before the warning).
+[[setting]]
+owner = "fs.delivery"
+key = "fs.delivery.record.recheck-after-days"
+group = "records"
+schema = { type = "integer", minimum = 1, maximum = 3650, default = 365 }
+
+[[setting]]
+owner = "fs.delivery"
+key = "fs.delivery.record.disable-after-days"
+group = "records"
+schema = { type = "integer", minimum = 1, maximum = 3650, default = 456 }
