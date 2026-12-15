@@ -60,3 +60,38 @@ fn the_kit_names_every_rule_of_the_cut() {
     let _ = check_source_record;
     let _ = check_credit_surface;
 }
+
+#[cfg(feature = "conformance")]
+#[test]
+fn the_record_suite_has_the_rows_of_the_cut() {
+    use fs_delivery::kit::{CreditsSuite, RecordSuite};
+    use fs_kernel_types_conformance::Suite;
+    let ids: Vec<_> = Suite::<fs_delivery::kit::RecordFixture<'_>>::rules(&RecordSuite)
+        .iter()
+        .map(|rule| {
+            assert!(rule.id().is_well_formed());
+            rule.id().as_str()
+        })
+        .collect();
+    for row in [
+        "record.endpoint-has-no-secret",
+        "record.terms-complete",
+        "record.attribution-present",
+        "record.licence-resolves",
+        "record.credential-is-slot",
+        "record.forbidden-host-floor",
+        "record.unverified-not-enabled",
+        "record.stale",
+        "record.secret-not-in-query",
+    ] {
+        assert!(ids.contains(&row), "{row}");
+    }
+    let credits: Vec<_> = Suite::<fs_delivery::kit::CreditsFixture<'_>>::rules(&CreditsSuite)
+        .iter()
+        .map(|rule| {
+            assert!(rule.id().is_well_formed());
+            rule.id().as_str()
+        })
+        .collect();
+    assert_eq!(credits, ["credits.never-hidden"]);
+}
