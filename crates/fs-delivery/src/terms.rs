@@ -86,6 +86,18 @@ impl Rate {
         }
     }
 
+    /// How many requests.
+    #[must_use]
+    pub fn requests(&self) -> u32 {
+        self.requests.get()
+    }
+
+    /// In how much time.
+    #[must_use]
+    pub fn per(&self) -> Duration {
+        self.per
+    }
+
     /// The shortest pause between two requests that keeps the rate.
     #[must_use]
     pub fn pause(&self) -> Duration {

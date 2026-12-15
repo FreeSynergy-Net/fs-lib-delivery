@@ -18,14 +18,24 @@ impl Cell {
     /// # Errors
     /// `record-cell`: empty, too long, or with a character a name must not have.
     pub fn parse(text: &str) -> Result<Self, Coded<DeliveryCode>> {
-        let _ = text;
-        todo!("SC-3")
+        let name_char = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-';
+        let well_formed = !text.is_empty()
+            && text.len() <= 32
+            && text.chars().all(name_char)
+            && !text.starts_with('-')
+            && !text.ends_with('-')
+            && !text.contains("--");
+        if well_formed {
+            Ok(Self(text.to_owned()))
+        } else {
+            Err(Coded::new(DeliveryCode::RecordCell))
+        }
     }
 
     /// The name, for a file or a message.
     #[must_use]
     pub fn as_str(&self) -> &str {
-        todo!("SC-3")
+        &self.0
     }
 }
 
@@ -43,22 +53,24 @@ impl Cells {
 
     /// The same set with `cell` open.
     #[must_use]
-    pub fn with(self, cell: Cell) -> Self {
-        let _ = cell;
-        todo!("SC-3")
+    pub fn with(mut self, cell: Cell) -> Self {
+        if !self.0.contains(&cell) {
+            self.0.push(cell);
+        }
+        self
     }
 
     /// The same set with `cell` verified (taken out).
     #[must_use]
-    pub fn verified(self, cell: &Cell) -> Self {
-        let _ = cell;
-        todo!("SC-3")
+    pub fn verified(mut self, cell: &Cell) -> Self {
+        self.0.retain(|open| open != cell);
+        self
     }
 
     /// Whether every cell is verified.
     #[must_use]
     pub fn is_complete(&self) -> bool {
-        todo!("SC-3")
+        self.0.is_empty()
     }
 
     /// The open cells, in the order they were added.

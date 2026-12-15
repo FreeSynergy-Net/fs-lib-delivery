@@ -8,6 +8,7 @@ use std::num::NonZeroU32;
 use fs_kernel_types::coded::Coded;
 use fs_kernel_types::{Date, Reference};
 
+use super::defaults;
 use crate::DeliveryCode;
 
 /// Pattern: Value object – a number of days; never zero.
@@ -20,8 +21,13 @@ impl Days {
     /// # Errors
     /// `stale-limit`: zero.
     pub fn new(count: u32) -> Result<Self, Coded<DeliveryCode>> {
-        let _ = count;
-        todo!("SC-3")
+        NonZeroU32::new(count)
+            .map(Self)
+            .ok_or_else(|| Coded::new(DeliveryCode::StaleLimit))
+    }
+
+    fn count(self) -> i64 {
+        i64::from(self.0.get())
     }
 }
 
@@ -55,8 +61,15 @@ impl Checked {
     /// How this check stands on `today` against `limit`. The check answers; nobody counts days outside.
     #[must_use]
     pub fn staleness(&self, today: &Date, limit: &StaleLimit) -> Staleness {
-        let _ = (today, limit);
-        todo!("SC-3")
+        // A check dated after today claims a research that has not happened: never fresh.
+        let age = self.on.days_until(today);
+        if age < 0 || age > limit.disable_after.count() {
+            Staleness::Expired
+        } else if age > limit.warn_after.count() {
+            Staleness::Recheck
+        } else {
+            Staleness::Fresh
+        }
     }
 }
 
@@ -94,14 +107,29 @@ impl StaleLimit {
     /// # Errors
     /// `stale-limit`: a value of zero, or disabling before the warning.
     pub fn from_values(values: StaleLimitValues) -> Result<Self, Coded<DeliveryCode>> {
-        let _ = values;
-        todo!("SC-3")
+        let warn_after = Days::new(values.warn_after)?;
+        let disable_after = Days::new(values.disable_after)?;
+        if disable_after < warn_after {
+            return Err(Coded::new(DeliveryCode::StaleLimit));
+        }
+        Ok(Self {
+            warn_after,
+            disable_after,
+        })
     }
 
     /// The shipped default (twelve months to re-check, fifteen to disable), read from the settings declaration.
+    ///
+    /// # Panics
+    /// Never with the shipped declaration; a test reads it.
     #[must_use]
     pub fn shipped() -> Self {
-        todo!("SC-3")
+        let shipped = defaults::shipped_days();
+        Self::from_values(StaleLimitValues {
+            warn_after: shipped.0,
+            disable_after: shipped.1,
+        })
+        .expect("the shipped settings declaration holds a valid stale limit (a test reads it)")
     }
 
     /// The days of the warning.

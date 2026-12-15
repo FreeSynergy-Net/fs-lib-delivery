@@ -40,6 +40,8 @@ pub enum DeliveryKitCode {
     Stale,
     /// A key goes in the URL query while a header is offered.
     Query,
+    /// The kind of a record is no checked registry name.
+    Kind,
 }
 
 impl ErrorCode for DeliveryKitCode {
@@ -62,6 +64,7 @@ impl ErrorCode for DeliveryKitCode {
         Self::Unverified,
         Self::Stale,
         Self::Query,
+        Self::Kind,
     ];
 
     fn as_str(self) -> &'static str {
@@ -82,6 +85,7 @@ impl ErrorCode for DeliveryKitCode {
             Self::Unverified => "unverified",
             Self::Stale => "stale",
             Self::Query => "query",
+            Self::Kind => "kind",
         }
     }
 }

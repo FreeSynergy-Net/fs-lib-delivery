@@ -61,7 +61,6 @@ impl SecretHeader {
         Ok(Self(name))
     }
 
-    #[cfg(feature = "http")]
     pub(crate) fn as_str(&self) -> &str {
         &self.0
     }
@@ -84,7 +83,6 @@ impl SecretParam {
         Ok(Self(wire.to_owned()))
     }
 
-    #[cfg(feature = "http")]
     pub(crate) fn as_str(&self) -> &str {
         &self.0
     }

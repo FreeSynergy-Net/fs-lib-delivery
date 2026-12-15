@@ -1,14 +1,11 @@
 //! The rules of a source record (cut `CUT-map-sources-catalog.md` section 5).
 //!
 //! Pattern: Strategy – each rule is one promise of a record; every kind that extends [`SourceRecord`] runs the same
-//! rules through [`Recorded`]. Interfaces only (SC-2): the checks are `todo!()` until SC-3, and mutants come with them.
+//! rules through [`Recorded`]. A hostile record per rule proves each row can fail (`record/tests.rs`).
 
-#![allow(
-    clippy::todo,
-    clippy::needless_pass_by_value,
-    clippy::unused_self,
-    reason = "SC-2 delivers interfaces only: every body is todo!() until SC-3 (CUT-map-sources-catalog.md section 6)"
-)]
+mod rows;
+#[cfg(test)]
+mod tests;
 
 use async_trait::async_trait;
 use fs_kernel_license::KnownPolicies;
@@ -53,7 +50,8 @@ pub struct RecordSuite;
 /// - `record.forbidden-host-floor`: the floor of the rules still refuses the endpoint host where the terms forbid;
 /// - `record.unverified-not-enabled`: open cells or no check, and the status is not `Enabled`;
 /// - `record.stale`: a check past the disabling limit leaves the record not `Enabled` (the stale check);
-/// - `record.secret-not-in-query`: a `Query` placement is refused when the provider also offers a header.
+/// - `record.secret-not-in-query`: a `Query` placement is refused when the provider also offers a header;
+/// - `record.kind-is-checked-name`: the kind a record says it is is a checked registry name.
 pub async fn check_source_record(record: &dyn Recorded, case: RecordCase<'_>) -> Report {
     let mut fixture = RecordFixture { record, case };
     run(&RecordSuite, &mut fixture, &Options::default()).await
@@ -94,36 +92,49 @@ impl<'a> Suite<RecordFixture<'a>> for RecordSuite {
             promise(
                 "record.endpoint-has-no-secret",
                 DeliveryKitCode::Endpoint,
-                |_| todo!("SC-3"),
+                rows::endpoint_has_no_secret,
             ),
-            promise("record.terms-complete", DeliveryKitCode::Terms, |_| {
-                todo!("SC-3")
-            }),
+            promise(
+                "record.terms-complete",
+                DeliveryKitCode::Terms,
+                rows::terms_complete,
+            ),
             promise(
                 "record.attribution-present",
                 DeliveryKitCode::Credit,
-                |_| todo!("SC-3"),
+                rows::attribution_present,
             ),
-            promise("record.licence-resolves", DeliveryKitCode::Licence, |_| {
-                todo!("SC-3")
-            }),
-            promise("record.credential-is-slot", DeliveryKitCode::Slot, |_| {
-                todo!("SC-3")
-            }),
+            promise(
+                "record.licence-resolves",
+                DeliveryKitCode::Licence,
+                rows::licence_resolves,
+            ),
+            promise(
+                "record.credential-is-slot",
+                DeliveryKitCode::Slot,
+                rows::credential_is_slot,
+            ),
             promise(
                 "record.forbidden-host-floor",
                 DeliveryKitCode::Floor,
-                |_| todo!("SC-3"),
+                rows::forbidden_host_floor,
             ),
             promise(
                 "record.unverified-not-enabled",
                 DeliveryKitCode::Unverified,
-                |_| todo!("SC-3"),
+                rows::unverified_not_enabled,
             ),
-            promise("record.stale", DeliveryKitCode::Stale, |_| todo!("SC-3")),
-            promise("record.secret-not-in-query", DeliveryKitCode::Query, |_| {
-                todo!("SC-3")
-            }),
+            promise("record.stale", DeliveryKitCode::Stale, rows::stale),
+            promise(
+                "record.secret-not-in-query",
+                DeliveryKitCode::Query,
+                rows::secret_not_in_query,
+            ),
+            promise(
+                "record.kind-is-checked-name",
+                DeliveryKitCode::Kind,
+                rows::kind_is_checked_name,
+            ),
         ]
     }
 }

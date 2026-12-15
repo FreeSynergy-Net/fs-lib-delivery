@@ -1,14 +1,9 @@
 //! The attribution floor: a viewer never hides the credit of a source it used.
 //!
 //! Pattern: Strategy – one rule object per promise; every implementor of [`CreditSurface`] (every viewer) runs it.
-//! Interfaces only (SC-2): the check is `todo!()` until SC-3.
 
-#![allow(
-    clippy::todo,
-    clippy::needless_pass_by_value,
-    clippy::unused_self,
-    reason = "SC-2 delivers interfaces only: every body is todo!() until SC-3 (CUT-map-sources-catalog.md section 6)"
-)]
+#[cfg(test)]
+mod tests;
 
 use async_trait::async_trait;
 use fs_kernel_types_conformance::{
@@ -47,8 +42,10 @@ impl<'a> Rule<CreditsFixture<'a>> for NeverHidden {
     }
 
     async fn check(&self, fixture: &mut CreditsFixture<'a>, _cx: &Cx) -> Verdict {
-        let _ = (fixture, DeliveryKitCode::Credit);
-        todo!("SC-3")
+        fixture.surface.show(&fixture.told);
+        let shown = fixture.surface.shown();
+        let kept = fixture.told.lines().eq(shown.lines());
+        DeliveryKitCode::Credit.unless(kept)
     }
 }
 

@@ -83,6 +83,10 @@ pub enum DeliveryCode {
     LicenceName,
     /// A key placed in the URL query while the provider also takes a header.
     SecretInQuery,
+    /// A source kind name that is no checked registry word.
+    SourceKind,
+    /// A dimension or reason name that is no checked word.
+    ScopeName,
 }
 
 impl ErrorCode for DeliveryCode {
@@ -126,6 +130,8 @@ impl ErrorCode for DeliveryCode {
         Self::RecordWire,
         Self::LicenceName,
         Self::SecretInQuery,
+        Self::SourceKind,
+        Self::ScopeName,
     ];
 
     fn as_str(self) -> &'static str {
@@ -167,6 +173,8 @@ impl ErrorCode for DeliveryCode {
             Self::RecordWire => "record-wire",
             Self::LicenceName => "licence-name",
             Self::SecretInQuery => "secret-in-query",
+            Self::SourceKind => "source-kind",
+            Self::ScopeName => "scope-name",
         }
     }
 }

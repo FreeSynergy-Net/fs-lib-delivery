@@ -14,8 +14,21 @@ impl Credits {
     /// The credits of `used`, de-duplicated.
     #[must_use]
     pub fn of(used: &[&dyn Sourced]) -> Self {
-        let _ = used;
-        todo!("SC-3")
+        let mut lines: Vec<Attribution> = Vec::new();
+        for source in used {
+            if let Some(credit) = source.terms().attribution()
+                && !lines.contains(credit)
+            {
+                lines.push(credit.clone());
+            }
+        }
+        Self(lines)
+    }
+
+    /// Credits made of lines (a test surface shows a changed copy).
+    #[cfg(test)]
+    pub(crate) fn from_lines(lines: Vec<Attribution>) -> Self {
+        Self(lines)
     }
 
     /// The credits to show, in order.

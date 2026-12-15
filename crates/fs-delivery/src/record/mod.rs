@@ -4,22 +4,22 @@
 //! kinds of source (tiles, weather, holidays) EXTEND [`SourceRecord`] by holding one and delegating, and are
 //! checked by the one kit rule set (`fs_delivery::kit::check_source_record`).
 //!
-//! Interfaces only (SC-2 of `CUT-map-sources-catalog.md`): every body is `todo!()` until SC-3.
-
-#![allow(
-    clippy::todo,
-    clippy::needless_pass_by_value,
-    clippy::unused_self,
-    reason = "SC-2 delivers interfaces only: every body is todo!() until SC-3 (CUT-map-sources-catalog.md section 6)"
-)]
+//! Bodies: SC-3 of `CUT-map-sources-catalog.md`.
 
 mod cells;
 mod checked;
 mod credit;
+mod defaults;
 mod endpoint;
+mod export;
+mod kind;
+mod placement;
+mod scope;
 mod slot;
+mod slot_value;
 mod source_record;
 mod status;
+mod wire;
 
 pub use cells::{Cell, Cells};
 pub use checked::{
@@ -27,6 +27,11 @@ pub use checked::{
 };
 pub use credit::{CreditSurface, Credits};
 pub use endpoint::{EndpointTemplate, Filling, Placeholder};
+pub use kind::SourceKindName;
+pub use scope::{Covered, Dimension, DimensionName, Facet, FacetValue, Scope, ScopeReason};
 pub use slot::{CredentialSlot, PlacementsOffered};
+pub use slot_value::SlotValue;
+#[cfg(test)]
+pub(crate) use source_record::hostile;
 pub use source_record::{Recorded, SourceRecord};
 pub use status::Status;

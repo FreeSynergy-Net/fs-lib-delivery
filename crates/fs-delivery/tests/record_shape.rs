@@ -56,7 +56,7 @@ fn the_kit_names_every_rule_of_the_cut() {
     use fs_delivery::kit::{DeliveryKitCode, check_credit_surface, check_source_record};
     let names: Vec<_> = DeliveryKitCode::ALL.iter().map(|c| c.as_str()).collect();
     assert_eq!(names.len(), names.iter().collect::<HashSet<_>>().len());
-    // The entry points exist with their shapes; nothing is run (the bodies come with SC-3).
+    // The entry points exist with their shapes.
     let _ = check_source_record;
     let _ = check_credit_surface;
 }
@@ -83,6 +83,7 @@ fn the_record_suite_has_the_rows_of_the_cut() {
         "record.unverified-not-enabled",
         "record.stale",
         "record.secret-not-in-query",
+        "record.kind-is-checked-name",
     ] {
         assert!(ids.contains(&row), "{row}");
     }

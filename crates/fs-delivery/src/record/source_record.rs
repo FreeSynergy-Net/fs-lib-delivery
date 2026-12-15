@@ -8,23 +8,42 @@ use fs_kernel_license::LicenseName;
 use fs_kernel_types::coded::Coded;
 use fs_kernel_types::{Date, TextObject};
 
+use super::kind::SourceKindName;
+use super::scope::Scope;
+
 use crate::{
-    Cells, Checked, CredentialSlot, DeliveryCode, EndpointTemplate, PlacementsOffered, Reach,
-    RemoteRules, SourceId, SourcePages, Sourced, StaleLimit, Status, Terms,
+    Cells, Checked, CredentialSlot, DeliveryCode, EndpointTemplate, LoginNeed, PlacementsOffered,
+    Reach, RemoteRules, SourceId, SourcePages, Sourced, StaleLimit, Staleness, Status, Terms,
 };
+
+#[cfg(test)]
+pub(crate) mod hostile;
+
+/// Licences that are a dedication to the public domain: the record asks no credit (SPDX names, a fact of the standard).
+const PUBLIC_DOMAIN: &[&str] = &["CC0-1.0", "Unlicense"];
 
 /// Pattern: Template – a thing that carries a [`SourceRecord`]: the record itself and every kind that extends it.
 /// The kit `check_source_record` runs on this. Kit: `fs_delivery::kit::check_source_record`.
 pub trait Recorded: Sourced {
     /// The generic part of the record.
     fn record(&self) -> &SourceRecord;
+
+    /// What sort of source this is (`tile`, `icon-set`, ...): every kind says what it is, there is no default.
+    fn kind(&self) -> SourceKindName;
+
+    /// What this source can serve; a kind without dimensions returns [`Scope::everything`].
+    fn scope(&self) -> &Scope;
 }
+
+/// What a record without dimensions covers: everything.
+static EVERYTHING: Scope = Scope::everything();
 
 /// Pattern: Value object + Prototype – one source as a catalog entry. No field holds a secret: the credential is the
 /// NAME of a vault slot; the licence is a reference, never a copied text.
 #[derive(Clone, Debug)]
 pub struct SourceRecord {
     id: SourceId,
+    kind: SourceKindName,
     name: TextObject,
     endpoint: EndpointTemplate,
     terms: Terms,
@@ -42,49 +61,67 @@ impl SourceRecord {
     /// A new record: `Unverified`, no credential, no check, no page, nothing offered. Its id is the endpoint's.
     #[must_use]
     pub fn draft(
+        kind: SourceKindName,
         name: TextObject,
         endpoint: EndpointTemplate,
         terms: Terms,
         licence: LicenseName,
     ) -> Self {
-        let _ = (name, endpoint, terms, licence);
-        todo!("SC-3")
+        Self {
+            id: endpoint.id().clone(),
+            kind,
+            name,
+            endpoint,
+            terms,
+            licence,
+            credential: None,
+            offered: PlacementsOffered::default(),
+            reach: Reach::Provider,
+            checked: None,
+            pages: SourcePages::none(),
+            unverified: Cells::none(),
+            status: Status::Unverified,
+        }
     }
 
     /// The same record asking its key from the vault slot `slot`; `offered` is what the provider accepts. The
     /// chosen placement is the one of `terms().login()`.
     #[must_use]
-    pub fn with_credential(self, slot: CredentialSlot, offered: PlacementsOffered) -> Self {
-        let _ = (slot, offered);
-        todo!("SC-3")
+    pub fn with_credential(mut self, slot: CredentialSlot, offered: PlacementsOffered) -> Self {
+        self.credential = Some(slot);
+        self.offered = offered;
+        self
     }
 
     /// The same record, reached as `reach` (default `Provider`; a file on the device is `Device`).
     #[must_use]
-    pub fn with_reach(self, reach: Reach) -> Self {
-        let _ = reach;
-        todo!("SC-3")
+    pub fn with_reach(mut self, reach: Reach) -> Self {
+        self.reach = reach;
+        self
     }
 
     /// The same record with these cells still unverified (what the research could not read).
     #[must_use]
-    pub fn with_unverified(self, cells: Cells) -> Self {
-        let _ = cells;
-        todo!("SC-3")
+    pub fn with_unverified(mut self, cells: Cells) -> Self {
+        self.unverified = cells;
+        self
     }
 
     /// The same record with the pages its facts were read from.
     #[must_use]
-    pub fn with_pages(self, pages: SourcePages) -> Self {
-        let _ = pages;
-        todo!("SC-3")
+    pub fn with_pages(mut self, pages: SourcePages) -> Self {
+        self.pages = pages;
+        self
     }
 
     /// The same record, checked: `checked` is stored, the cells in `verified` are taken out of the open cells.
     #[must_use]
-    pub fn verified(self, checked: Checked, verified: &Cells) -> Self {
-        let _ = (checked, verified);
-        todo!("SC-3")
+    pub fn verified(mut self, checked: Checked, verified: &Cells) -> Self {
+        self.checked = Some(checked);
+        for cell in verified.open() {
+            self.unverified = std::mem::take(&mut self.unverified).verified(cell);
+        }
+        self
     }
 
     /// Tell the record to become `Enabled`.
@@ -93,20 +130,42 @@ impl SourceRecord {
     /// `record-unverified`: a cell is still open or there is no check; `record-stale`: the check is `Expired` today;
     /// `record-incomplete`: no complete terms row or no attribution where one is asked.
     pub fn enable(&mut self, today: &Date, limit: &StaleLimit) -> Result<(), Coded<DeliveryCode>> {
-        let _ = (today, limit);
-        todo!("SC-3")
+        if !self.unverified.is_complete() {
+            return Err(Coded::new(DeliveryCode::RecordUnverified));
+        }
+        let checked = self
+            .checked
+            .as_ref()
+            .ok_or_else(|| Coded::new(DeliveryCode::RecordUnverified))?;
+        if checked.staleness(today, limit) == Staleness::Expired {
+            return Err(Coded::new(DeliveryCode::RecordStale));
+        }
+        let credit_missing = self.terms.attribution().is_none() && !self.licence_is_public_domain();
+        let key_missing =
+            matches!(self.terms.login(), LoginNeed::Required(_)) && self.credential.is_none();
+        if credit_missing || key_missing {
+            return Err(Coded::new(DeliveryCode::RecordIncomplete));
+        }
+        self.status = Status::Enabled;
+        Ok(())
     }
 
     /// Tell the record to become `Disabled` (a person's choice, or the stale rule). Always works.
     pub fn disable(&mut self) {
-        todo!("SC-3")
+        self.status = Status::Disabled;
     }
 
     /// Tell the record that `today` has come: an `Enabled` record whose check is `Expired` becomes `Disabled`.
     /// Returns the state it is in now.
     pub fn age(&mut self, today: &Date, limit: &StaleLimit) -> Status {
-        let _ = (today, limit);
-        todo!("SC-3")
+        let expired = self
+            .checked
+            .as_ref()
+            .is_none_or(|checked| checked.staleness(today, limit) == Staleness::Expired);
+        if self.status == Status::Enabled && expired {
+            self.status = Status::Disabled;
+        }
+        self.status
     }
 
     /// The name, in every language.
@@ -169,14 +228,24 @@ impl SourceRecord {
     /// The refusals of the parts (`endpoint-*`, `credential-slot`, `attribution`, `licence-name`); `record-wire`: not
     /// the shape of a record, or a secret-shaped value in a cell; a record that says `enabled` with open cells.
     pub fn import(wire: &str, rules: &RemoteRules) -> Result<Self, Coded<DeliveryCode>> {
-        let _ = (wire, rules);
-        todo!("SC-3")
+        super::wire::import(wire, rules)
     }
 
     /// The record as TOML (export; open format, one file per record).
     #[must_use]
     pub fn export(&self) -> String {
-        todo!("SC-3")
+        super::wire::export(self)
+    }
+
+    /// Whether the licence asks no credit (a public-domain dedication).
+    #[must_use]
+    pub fn licence_is_public_domain(&self) -> bool {
+        PUBLIC_DOMAIN.contains(&self.licence.as_str())
+    }
+
+    pub(super) fn restore(mut self, status: Status) -> Self {
+        self.status = status;
+        self
     }
 }
 
@@ -197,5 +266,13 @@ impl Sourced for SourceRecord {
 impl Recorded for SourceRecord {
     fn record(&self) -> &SourceRecord {
         self
+    }
+
+    fn kind(&self) -> SourceKindName {
+        self.kind.clone()
+    }
+
+    fn scope(&self) -> &Scope {
+        &EVERYTHING
     }
 }
