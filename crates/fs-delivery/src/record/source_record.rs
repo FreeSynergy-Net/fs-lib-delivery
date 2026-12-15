@@ -9,6 +9,8 @@ use fs_kernel_types::coded::Coded;
 use fs_kernel_types::{Date, TextObject};
 
 use super::kind::SourceKindName;
+use super::licence::Licence;
+use super::origin::Origin;
 use super::scope::Scope;
 
 use crate::{
@@ -16,11 +18,9 @@ use crate::{
     Reach, RemoteRules, SourceId, SourcePages, Sourced, StaleLimit, Staleness, Status, Terms,
 };
 
+mod host_supplied;
 #[cfg(all(test, feature = "conformance"))]
 pub(crate) mod hostile;
-
-/// Licences that are a dedication to the public domain: the record asks no credit (SPDX names, a fact of the standard).
-const PUBLIC_DOMAIN: &[&str] = &["CC0-1.0", "Unlicense"];
 
 /// Pattern: Template – a thing that carries a [`SourceRecord`]: the record itself and every kind that extends it.
 /// The kit `check_source_record` runs on this. Kit: `fs_delivery::kit::check_source_record`.
@@ -47,7 +47,8 @@ pub struct SourceRecord {
     name: TextObject,
     endpoint: EndpointTemplate,
     terms: Terms,
-    licence: LicenseName,
+    licence: Licence,
+    origin: Origin,
     credential: Option<CredentialSlot>,
     offered: PlacementsOffered,
     reach: Reach,
@@ -73,7 +74,8 @@ impl SourceRecord {
             name,
             endpoint,
             terms,
-            licence,
+            licence: Licence::Stated(Box::new(licence)),
+            origin: Origin::Catalogued,
             credential: None,
             offered: PlacementsOffered::default(),
             reach: Reach::Provider,
@@ -117,6 +119,10 @@ impl SourceRecord {
     /// The same record, checked: `checked` is stored, the cells in `verified` are taken out of the open cells.
     #[must_use]
     pub fn verified(mut self, checked: Checked, verified: &Cells) -> Self {
+        if !self.origin.needs_catalog_checks() {
+            // A record the host supplied is never shown as verified: nobody checked it.
+            return self;
+        }
         self.checked = Some(checked);
         for cell in verified.open() {
             self.unverified = std::mem::take(&mut self.unverified).verified(cell);
@@ -130,6 +136,9 @@ impl SourceRecord {
     /// `record-unverified`: a cell is still open or there is no check; `record-stale`: the check is `Expired` today;
     /// `record-incomplete`: no complete terms row or no attribution where one is asked.
     pub fn enable(&mut self, today: &Date, limit: &StaleLimit) -> Result<(), Coded<DeliveryCode>> {
+        if !self.origin.needs_catalog_checks() {
+            return self.enable_supplied();
+        }
         if !self.unverified.is_complete() {
             return Err(Coded::new(DeliveryCode::RecordUnverified));
         }
@@ -158,6 +167,9 @@ impl SourceRecord {
     /// Tell the record that `today` has come: an `Enabled` record whose check is `Expired` becomes `Disabled`.
     /// Returns the state it is in now.
     pub fn age(&mut self, today: &Date, limit: &StaleLimit) -> Status {
+        if !self.origin.needs_catalog_checks() {
+            return self.status;
+        }
         let expired = self
             .checked
             .as_ref()
@@ -180,10 +192,16 @@ impl SourceRecord {
         &self.endpoint
     }
 
-    /// The licence, by reference.
+    /// The licence, by reference, or `NotStated` for a record the host supplied.
     #[must_use]
-    pub fn licence(&self) -> &LicenseName {
+    pub fn licence(&self) -> &Licence {
         &self.licence
+    }
+
+    /// Where the record comes from.
+    #[must_use]
+    pub fn origin(&self) -> Origin {
+        self.origin
     }
 
     /// The vault slot the key comes from, if the source needs one.
@@ -237,10 +255,10 @@ impl SourceRecord {
         super::wire::export(self)
     }
 
-    /// Whether the licence asks no credit (a public-domain dedication).
+    /// Whether the licence asks no credit (a public-domain dedication); never for a licence that is not stated.
     #[must_use]
     pub fn licence_is_public_domain(&self) -> bool {
-        PUBLIC_DOMAIN.contains(&self.licence.as_str())
+        self.licence.is_public_domain()
     }
 
     pub(super) fn restore(mut self, status: Status) -> Self {

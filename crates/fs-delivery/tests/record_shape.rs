@@ -84,6 +84,7 @@ fn the_record_suite_has_the_rows_of_the_cut() {
         "record.stale",
         "record.secret-not-in-query",
         "record.kind-is-checked-name",
+        "record.host-supplied-claims-nothing",
     ] {
         assert!(ids.contains(&row), "{row}");
     }

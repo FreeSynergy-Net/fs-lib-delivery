@@ -46,6 +46,8 @@ pub enum DeliveryKitCode {
     Chain,
     /// A dimension said yes to a value it cannot read.
     Dimension,
+    /// A record the host supplied reports a licence or a check it does not have.
+    Origin,
 }
 
 impl ErrorCode for DeliveryKitCode {
@@ -71,6 +73,7 @@ impl ErrorCode for DeliveryKitCode {
         Self::Kind,
         Self::Chain,
         Self::Dimension,
+        Self::Origin,
     ];
 
     fn as_str(self) -> &'static str {
@@ -94,6 +97,7 @@ impl ErrorCode for DeliveryKitCode {
             Self::Kind => "kind",
             Self::Chain => "chain",
             Self::Dimension => "dimension",
+            Self::Origin => "origin",
         }
     }
 }

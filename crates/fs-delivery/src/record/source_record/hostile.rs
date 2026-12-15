@@ -34,3 +34,9 @@ pub(crate) fn without_credential(mut record: SourceRecord) -> SourceRecord {
     record.credential = None;
     record
 }
+
+/// The record says it was supplied by the host while it still claims a licence and a check (the old, false way).
+pub(crate) fn marked_host_supplied(mut record: SourceRecord) -> SourceRecord {
+    record.origin = super::Origin::HostSupplied;
+    record
+}

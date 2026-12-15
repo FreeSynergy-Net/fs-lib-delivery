@@ -102,7 +102,7 @@ async fn failed_rows(record: &dyn Recorded, rules: &RemoteRules, today: &str) ->
         licences: &Known,
     };
     let report = check_source_record(record, case).await;
-    assert_eq!(report.checked, 10);
+    assert_eq!(report.checked, 11);
     report
         .failures
         .iter()
@@ -225,6 +225,47 @@ async fn a_kind_that_is_no_name_fails_the_kind_row() {
     only(
         hostile::raw_kind(good(), "Not A Name"),
         "record.kind-is-checked-name",
+    )
+    .await;
+}
+
+/// A record supplied by the host: no licence, no check, enabled at once.
+fn supplied() -> SourceRecord {
+    SourceRecord::host_supplied(
+        SourceKindName::parse("tile").unwrap(),
+        good().name().clone(),
+        good().endpoint().clone(),
+        Terms::default(),
+    )
+}
+
+#[tokio::test]
+async fn a_host_supplied_record_keeps_every_promise_without_a_licence_or_a_check() {
+    let rules = strict_rules("example.org");
+    let record = supplied();
+    assert_eq!(record.status(), crate::Status::Enabled);
+    assert_eq!(failed_rows(&record, &rules, "2029-01-01").await.len(), 0);
+}
+
+#[tokio::test]
+async fn a_record_that_is_marked_host_supplied_but_claims_cc0_and_a_check_fails_the_origin_row() {
+    let fake = SourceRecord::draft(
+        SourceKindName::parse("tile").unwrap(),
+        good().name().clone(),
+        good().endpoint().clone(),
+        Terms::default(),
+        LicenseName::parse("CC0-1.0").unwrap(),
+    )
+    .verified(
+        Checked::new(
+            date("2026-12-15"),
+            Reference::parse("https://example.org/research#1").unwrap(),
+        ),
+        &Cells::none(),
+    );
+    only(
+        hostile::marked_host_supplied(fake),
+        "record.host-supplied-claims-nothing",
     )
     .await;
 }

@@ -34,3 +34,10 @@
   (2 rows: a value a dimension cannot read is `No`). The chain never fetches, logs in, caches or asks the vault.
 - Changed: `Use` is `#[non_exhaustive]` and has two new variants, `Install` and `Clone`, which `Terms::allows` REFUSES until a terms cell for them exists (codes `terms-forbid-install`, `terms-forbid-clone`; kit row `chain.install-clone-refused`, now 12 rows) (breaking minor: a `match` over `Use`
   outside this crate needs a wildcard arm). `Scope::covers` takes a `&Want` instead of `&[Facet]`.
+- RH-1 K1 (host-supplied records): `SourceRecord::host_supplied(kind, name, endpoint, terms)`: licence `Licence::NotStated` (an explicit
+  object, never a made-up licence), no `Checked`, `Enabled` at once, `Origin::HostSupplied`; `verified` leaves it unchanged, `age`
+  never disables it, `enable` only asks for a key slot where a key is needed; the credit is the one in `terms` or none (no
+  public-domain shortcut). `Origin` (closed set of two: a State with its decision inside its methods), `Licence`; TOML
+  `origin = "host-supplied"` (a supplied file must carry no licence and no check). Kit row `record.host-supplied-claims-nothing`
+  (11 rows); the rows that need a licence or a check apply to catalogued records only.
+- Changed: `SourceRecord::licence()` returns `&Licence` (`.name()` gives the `LicenseName`, if one is stated), not `&LicenseName`.

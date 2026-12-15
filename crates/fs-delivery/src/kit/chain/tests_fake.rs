@@ -81,7 +81,7 @@ fn record_in(status: Status) -> SourceRecord {
             base.name().clone(),
             base.endpoint().clone(),
             Terms::default(),
-            base.licence().clone(),
+            base.licence().name().unwrap().clone(),
         ),
     }
 }

@@ -38,9 +38,9 @@ pub use range::{ByteRange, DataVersion, RangeAnswer};
 pub use reach::HttpReach;
 pub use record::{
     Cell, Cells, Checked, Covered, CredentialSlot, CreditSurface, Credits, Days, Dimension,
-    DimensionName, EndpointTemplate, Facet, FacetValue, Filling, Placeholder, PlacementsOffered,
-    Recorded, Scope, ScopeReason, SlotValue, SourceKindName, SourcePage, SourcePages, SourceRecord,
-    StaleLimit, StaleLimitValues, Staleness, Status,
+    DimensionName, EndpointTemplate, Facet, FacetValue, Filling, Licence, Origin, Placeholder,
+    PlacementsOffered, Recorded, Scope, ScopeReason, SlotValue, SourceKindName, SourcePage,
+    SourcePages, SourceRecord, StaleLimit, StaleLimitValues, Staleness, Status,
 };
 pub use refusal::{Refusal, Verdict};
 pub use rules::{PlainHttp, RemoteRuleValues, RemoteRules};

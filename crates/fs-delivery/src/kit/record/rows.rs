@@ -29,16 +29,36 @@ pub(super) fn terms_complete(fixture: &RecordFixture<'_>) -> bool {
     record.status() != Status::Enabled || needs_key == record.credential().is_some()
 }
 
+/// Whether the catalog rules apply to the record under test (a catalogued record, not one the host supplied).
+fn catalogued(fixture: &RecordFixture<'_>) -> bool {
+    record(fixture).origin().needs_catalog_checks()
+}
+
 pub(super) fn attribution_present(fixture: &RecordFixture<'_>) -> bool {
     let record = record(fixture);
-    record.terms().attribution().is_some() || record.licence_is_public_domain()
+    !catalogued(fixture)
+        || record.terms().attribution().is_some()
+        || record.licence_is_public_domain()
 }
 
 pub(super) fn licence_resolves(fixture: &RecordFixture<'_>) -> bool {
-    LicenseKey::parse(record(fixture).licence().as_str())
-        .ok()
-        .and_then(|key| fixture.case.licences.policy(&key))
-        .is_some()
+    !catalogued(fixture)
+        || record(fixture)
+            .licence()
+            .name()
+            .and_then(|name| LicenseKey::parse(name.as_str()).ok())
+            .and_then(|key| fixture.case.licences.policy(&key))
+            .is_some()
+}
+
+pub(super) fn host_supplied_claims_nothing(fixture: &RecordFixture<'_>) -> bool {
+    let record = record(fixture);
+    catalogued(fixture)
+        || (record.licence().name().is_none()
+            && !record.licence_is_public_domain()
+            && record.checked().is_none()
+            && record.pages().pages().next().is_none()
+            && record.unverified().is_complete())
 }
 
 pub(super) fn credential_is_slot(fixture: &RecordFixture<'_>) -> bool {
@@ -54,13 +74,15 @@ pub(super) fn forbidden_host_floor(fixture: &RecordFixture<'_>) -> bool {
 
 pub(super) fn unverified_not_enabled(fixture: &RecordFixture<'_>) -> bool {
     let record = record(fixture);
-    record.status() != Status::Enabled
+    !catalogued(fixture)
+        || record.status() != Status::Enabled
         || (record.unverified().is_complete() && record.checked().is_some())
 }
 
 pub(super) fn stale(fixture: &RecordFixture<'_>) -> bool {
     let record = record(fixture);
-    record.status() != Status::Enabled
+    !catalogued(fixture)
+        || record.status() != Status::Enabled
         || record.checked().is_none_or(|checked| {
             checked.staleness(&fixture.case.today, &fixture.case.stale) != Staleness::Expired
         })

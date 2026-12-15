@@ -69,15 +69,24 @@ pub(super) fn import(wire: &str, rules: &RemoteRules) -> Result<SourceRecord, Co
     let table: Table = wire.parse().map_err(|_| wire_error())?;
     let kind = SourceKindName::parse(text(&table, "kind")?)?;
     let endpoint = EndpointTemplate::parse(text(&table, "endpoint")?, rules)?;
-    let licence = LicenseName::parse(text(&table, "licence")?)
-        .map_err(|_| Coded::new(DeliveryCode::LicenceName))?;
-    let mut record = SourceRecord::draft(
-        kind,
-        name_of(sub(&table, "name")?)?,
-        endpoint,
-        terms_of(sub(&table, "terms")?)?,
-        licence,
-    );
+    let supplied = match optional(&table, "origin")? {
+        None | Some("catalogued") => false,
+        Some("host-supplied") => true,
+        Some(_) => return Err(wire_error()),
+    };
+    let name = name_of(sub(&table, "name")?)?;
+    let terms = terms_of(sub(&table, "terms")?)?;
+    let mut record = if supplied {
+        // A supplied record states no licence and no check: a file that says so is not one.
+        if table.contains_key("licence") || table.contains_key("checked") {
+            return Err(wire_error());
+        }
+        SourceRecord::host_supplied(kind, name, endpoint, terms)
+    } else {
+        let licence = LicenseName::parse(text(&table, "licence")?)
+            .map_err(|_| Coded::new(DeliveryCode::LicenceName))?;
+        SourceRecord::draft(kind, name, endpoint, terms, licence)
+    };
     if let Some(slot) = optional(&table, "credential")? {
         let offered = list(&table, "offered")?
             .into_iter()
@@ -103,9 +112,11 @@ pub(super) fn import(wire: &str, rules: &RemoteRules) -> Result<SourceRecord, Co
         let research: Reference = basic(text(checked, "research")?)?;
         record = record.verified(Checked::new(on, research), &Cells::none());
     }
-    let status = match optional(&table, "status")?.unwrap_or("unverified") {
+    let default_status = if supplied { "enabled" } else { "unverified" };
+    let status = match optional(&table, "status")?.unwrap_or(default_status) {
         "unverified" => Status::Unverified,
         "disabled" => Status::Disabled,
+        "enabled" if supplied => Status::Enabled,
         "enabled" if record.unverified().is_complete() && record.checked().is_some() => {
             Status::Enabled
         }

@@ -13,6 +13,8 @@ mod defaults;
 mod endpoint;
 mod export;
 mod kind;
+mod licence;
+mod origin;
 mod placement;
 mod scope;
 mod slot;
@@ -28,6 +30,8 @@ pub use checked::{
 pub use credit::{CreditSurface, Credits};
 pub use endpoint::{EndpointTemplate, Filling, Placeholder};
 pub use kind::SourceKindName;
+pub use licence::Licence;
+pub use origin::Origin;
 pub use scope::{Covered, Dimension, DimensionName, Facet, FacetValue, Scope, ScopeReason};
 pub use slot::{CredentialSlot, PlacementsOffered};
 pub use slot_value::SlotValue;

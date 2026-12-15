@@ -89,10 +89,15 @@ pub(super) fn write(record: &SourceRecord, placement: fn(&SecretPlacement) -> St
         "endpoint".into(),
         Value::String(record.endpoint().template().to_owned()),
     );
-    table.insert(
-        "licence".into(),
-        Value::String(record.licence().as_str().to_owned()),
-    );
+    if let Some(licence) = record.licence().name() {
+        table.insert("licence".into(), Value::String(licence.as_str().to_owned()));
+    }
+    if !record.origin().needs_catalog_checks() {
+        table.insert(
+            "origin".into(),
+            Value::String(record.origin().as_str().to_owned()),
+        );
+    }
     let status = match record.status() {
         Status::Unverified => "unverified",
         Status::Enabled => "enabled",

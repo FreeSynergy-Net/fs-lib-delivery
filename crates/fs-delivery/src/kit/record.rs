@@ -51,7 +51,9 @@ pub struct RecordSuite;
 /// - `record.unverified-not-enabled`: open cells or no check, and the status is not `Enabled`;
 /// - `record.stale`: a check past the disabling limit leaves the record not `Enabled` (the stale check);
 /// - `record.secret-not-in-query`: a `Query` placement is refused when the provider also offers a header;
-/// - `record.kind-is-checked-name`: the kind a record says it is is a checked registry name.
+/// - `record.kind-is-checked-name`: the kind a record says it is is a checked registry name;
+/// - `record.host-supplied-claims-nothing`: a record the host supplied reports no licence, no check and no page it does
+///   not have (the rows that need a licence or a check apply to catalogued records only).
 pub async fn check_source_record(record: &dyn Recorded, case: RecordCase<'_>) -> Report {
     let mut fixture = RecordFixture { record, case };
     run(&RecordSuite, &mut fixture, &Options::default()).await
@@ -134,6 +136,11 @@ impl<'a> Suite<RecordFixture<'a>> for RecordSuite {
                 "record.kind-is-checked-name",
                 DeliveryKitCode::Kind,
                 rows::kind_is_checked_name,
+            ),
+            promise(
+                "record.host-supplied-claims-nothing",
+                DeliveryKitCode::Origin,
+                rows::host_supplied_claims_nothing,
             ),
         ]
     }
