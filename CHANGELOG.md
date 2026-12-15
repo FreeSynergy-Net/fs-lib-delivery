@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.0.1 (not released)
+## 0.0.1 - 15.12.2026
+
+Working version, only lightly tested, may change.
 
 - `fs-delivery`, base part: `SourceId` (redacted, with a private cache key), `RemoteAddress`, `Terms`, `Sourced`,
   `RemoteRules` (profile data under `fs.delivery.remote.*`, ceilings and floors in code), `UserAgent`, `Credential`,
