@@ -31,7 +31,7 @@ pub use kind::SourceKindName;
 pub use scope::{Covered, Dimension, DimensionName, Facet, FacetValue, Scope, ScopeReason};
 pub use slot::{CredentialSlot, PlacementsOffered};
 pub use slot_value::SlotValue;
-#[cfg(test)]
+#[cfg(all(test, feature = "conformance"))]
 pub(crate) use source_record::hostile;
 pub use source_record::{Recorded, SourceRecord};
 pub use status::Status;

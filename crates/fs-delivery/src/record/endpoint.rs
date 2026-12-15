@@ -125,7 +125,7 @@ impl EndpointTemplate {
     }
 
     /// A template that skipped `parse`, so a test can show the kit refuses it.
-    #[cfg(test)]
+    #[cfg(all(test, feature = "conformance"))]
     pub(crate) fn unchecked(wire: &str, id: SourceId) -> Self {
         Self {
             id,

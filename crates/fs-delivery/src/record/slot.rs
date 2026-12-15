@@ -33,7 +33,7 @@ impl CredentialSlot {
     }
 
     /// A name that skipped `parse`, so a test can show the kit refuses it.
-    #[cfg(test)]
+    #[cfg(all(test, feature = "conformance"))]
     pub(crate) fn unchecked(text: &str) -> Self {
         Self(text.to_owned())
     }

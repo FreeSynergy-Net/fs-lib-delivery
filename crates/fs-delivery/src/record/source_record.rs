@@ -16,7 +16,7 @@ use crate::{
     Reach, RemoteRules, SourceId, SourcePages, Sourced, StaleLimit, Staleness, Status, Terms,
 };
 
-#[cfg(test)]
+#[cfg(all(test, feature = "conformance"))]
 pub(crate) mod hostile;
 
 /// Licences that are a dedication to the public domain: the record asks no credit (SPDX names, a fact of the standard).

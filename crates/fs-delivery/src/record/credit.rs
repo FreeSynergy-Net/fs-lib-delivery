@@ -26,7 +26,7 @@ impl Credits {
     }
 
     /// Credits made of lines (a test surface shows a changed copy).
-    #[cfg(test)]
+    #[cfg(all(test, feature = "conformance"))]
     pub(crate) fn from_lines(lines: Vec<Attribution>) -> Self {
         Self(lines)
     }
