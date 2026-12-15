@@ -167,12 +167,14 @@ impl Terms {
     /// Whether `use_` is allowed.
     pub fn allows(&self, use_: Use) -> Verdict {
         let (permission, code) = match use_ {
-            // Install and Clone take what the source publishes for exactly that; the terms row has no cell of its own
-            // for them yet (card in CHECKLIST.md).
-            Use::Show | Use::Install | Use::Clone => return Ruling::Yes(()),
+            Use::Show => return Ruling::Yes(()),
             Use::Cache => (self.cache, DeliveryCode::TermsForbidCache),
             Use::Offline => (self.offline, DeliveryCode::TermsForbidOffline),
             Use::Prefetch => (self.prefetch, DeliveryCode::TermsForbidPrefetch),
+            // The terms row has no cell for these two yet: refused until it has one (they put software on the device
+            // or clone a repository, so "no cell" is never a yes).
+            Use::Install => (Permission::Forbidden, DeliveryCode::TermsForbidInstall),
+            Use::Clone => (Permission::Forbidden, DeliveryCode::TermsForbidClone),
         };
         match permission {
             Permission::Allowed => Ruling::Yes(()),

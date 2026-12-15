@@ -122,6 +122,18 @@ async fn terms_forbid_not_asked<C: ChainSubject>(subject: &C) -> bool {
     out.asked_exactly(&["b"]) && out.reason("a") == Some(&RefusalReason::TermsForbid(Use::Cache))
 }
 
+async fn install_clone_refused<C: ChainSubject>(subject: &C) -> bool {
+    // The sources of the kit carry no install or clone cell: both uses are refused, never asked.
+    for usage in [Use::Install, Use::Clone] {
+        let wanted = Want::new(want().kind().clone(), usage, Reach::Network);
+        let out = run(subject, vec![spec("a"), spec("b")], &[], &wanted, &[]).await;
+        if !out.asked.is_empty() || out.reason("a") != Some(&RefusalReason::TermsForbid(usage)) {
+            return false;
+        }
+    }
+    true
+}
+
 async fn reach_capped_not_asked<C: ChainSubject>(subject: &C) -> bool {
     let capped = Want::new(want().kind().clone(), Use::Show, Reach::Provider);
     let specs = vec![spec("a").reached(Reach::Network), spec("b")];
@@ -209,6 +221,7 @@ pub(super) fn all<'a, C: ChainSubject>() -> Vec<Box<dyn Rule<ChainFixture<'a, C>
         row!("chain.scope-no-not-asked", scope_no_not_asked),
         row!("chain.terms-forbid-not-asked", terms_forbid_not_asked),
         row!("chain.reach-capped-not-asked", reach_capped_not_asked),
+        row!("chain.install-clone-refused", install_clone_refused),
         row!("chain.next-goes-on-final-stops", next_goes_on_final_stops),
         row!("chain.fallback-exact", fallback_exact),
         row!(

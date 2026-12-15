@@ -30,7 +30,7 @@
   `SourceChain<S: Recorded + ?Sized>` (new, `candidates`, `ignored`), `Candidates` (`first`, the one async ask loop;
   `usable`, `left_out`), `Failure` and `NextOrFinal`, `Answered` (`fallback` counts from the first usable source),
   `Refusals` (every source named), `RefusalReason` (non-exhaustive), `ChainOrder` (unknown ids ignored with a note,
-  unnamed sources after, by id); `Facet::downcast`, `Covered::is_yes`; kit `check_chain` (11 rows) and `check_dimension`
+  unnamed sources after, by id); `Facet::downcast`, `Covered::is_yes`; kit `check_chain` (12 rows) and `check_dimension`
   (2 rows: a value a dimension cannot read is `No`). The chain never fetches, logs in, caches or asks the vault.
-- Changed: `Use` is `#[non_exhaustive]` and has two new variants, `Install` and `Clone` (breaking minor: a `match` over `Use`
+- Changed: `Use` is `#[non_exhaustive]` and has two new variants, `Install` and `Clone`, which `Terms::allows` REFUSES until a terms cell for them exists (codes `terms-forbid-install`, `terms-forbid-clone`; kit row `chain.install-clone-refused`, now 12 rows) (breaking minor: a `match` over `Use`
   outside this crate needs a wildcard arm). `Scope::covers` takes a `&Want` instead of `&[Facet]`.

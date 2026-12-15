@@ -89,6 +89,7 @@ pub struct ChainSuite;
 /// - `chain.scope-no-not-asked`: a source whose scope says no is never asked;
 /// - `chain.terms-forbid-not-asked`: a source whose terms forbid the use is never asked;
 /// - `chain.reach-capped-not-asked`: a source reached farther than the cap is never asked;
+/// - `chain.install-clone-refused`: a source whose terms carry no install or clone cell is never asked for `Install` or `Clone`;
 /// - `chain.next-goes-on-final-stops`: `Next` goes on, `Final` stops at once;
 /// - `chain.fallback-exact`: a fallback exactly when the answering source is not the first usable one;
 /// - `chain.fallback-from-first-usable`: a source left out before the asking does not make a fallback;

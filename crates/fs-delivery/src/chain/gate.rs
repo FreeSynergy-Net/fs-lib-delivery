@@ -94,3 +94,27 @@ pub(crate) fn all_but<S: Recorded + ?Sized>(skip: &str) -> Vec<Box<dyn Gate<S>>>
         .map(|(_, gate)| gate)
         .collect()
 }
+
+/// A terms question that lets `Install` and `Clone` through like `Show`: the mistake the kit row must catch.
+#[cfg(all(test, feature = "conformance"))]
+struct LaxTermsGate;
+
+#[cfg(all(test, feature = "conformance"))]
+impl<S: Recorded + ?Sized> Gate<S> for LaxTermsGate {
+    fn admits(&self, source: &S, want: &Want) -> Result<(), RefusalReason> {
+        let lax = matches!(want.usage(), crate::Use::Install | crate::Use::Clone);
+        let usage = if lax { crate::Use::Show } else { want.usage() };
+        match source.terms().allows(usage) {
+            Ruling::Yes(()) => Ok(()),
+            _ => Err(RefusalReason::TermsForbid(want.usage())),
+        }
+    }
+}
+
+/// The gates of every chain, but with the lax terms question.
+#[cfg(all(test, feature = "conformance"))]
+pub(crate) fn lax_terms<S: Recorded + ?Sized>() -> Vec<Box<dyn Gate<S>>> {
+    let mut gates = all_but("terms");
+    gates.push(Box::new(LaxTermsGate));
+    gates
+}

@@ -13,7 +13,7 @@ async fn failed(mutant: Option<Mutant>) -> Vec<String> {
         mutant,
     };
     let report = check_chain(&subject).await;
-    assert_eq!(report.checked, 11);
+    assert_eq!(report.checked, 12);
     report
         .failures
         .iter()
@@ -52,7 +52,19 @@ async fn a_chain_that_asks_a_source_whose_scope_says_no_fails_the_scope_row() {
 
 #[tokio::test]
 async fn a_chain_that_asks_a_source_whose_terms_forbid_fails_the_terms_row() {
-    only(Mutant::SkipsGate("terms"), "chain.terms-forbid-not-asked").await;
+    // Without the terms question, the install and clone row falls too: it needs the same question.
+    assert_eq!(
+        failed(Some(Mutant::SkipsGate("terms"))).await,
+        [
+            "chain.terms-forbid-not-asked",
+            "chain.install-clone-refused"
+        ]
+    );
+}
+
+#[tokio::test]
+async fn a_chain_that_lets_install_and_clone_pass_fails_the_install_row() {
+    only(Mutant::LaxInstall, "chain.install-clone-refused").await;
 }
 
 #[tokio::test]

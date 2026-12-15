@@ -93,6 +93,8 @@ pub(super) enum Mutant {
     IgnoresOrder,
     /// The chain does not ask the question named.
     SkipsGate(&'static str),
+    /// `Install` and `Clone` pass the terms question like `Show`.
+    LaxInstall,
     /// A `Final` goes on like a `Next`.
     FinalGoesOn,
     /// The answer never says fallback.
@@ -134,6 +136,7 @@ impl ChainSubject for Subject {
     fn chain(&self, sources: Vec<Arc<Fake>>, order: ChainOrder) -> SourceChain<Fake> {
         match self.mutant {
             Some(Mutant::IgnoresOrder) => SourceChain::new(sources, ChainOrder::default()),
+            Some(Mutant::LaxInstall) => SourceChain::with_lax_terms(sources, order),
             Some(Mutant::SkipsGate(name)) => SourceChain::without_gate(sources, order, name),
             _ => SourceChain::new(sources, order),
         }

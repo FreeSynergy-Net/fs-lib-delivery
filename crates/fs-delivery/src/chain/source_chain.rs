@@ -29,6 +29,12 @@ impl<S: Recorded + ?Sized> SourceChain<S> {
         Self::with_gates(sources, order, gate::all_but(skip))
     }
 
+    /// A chain whose terms question lets `Install` and `Clone` through, for the kit's mutants.
+    #[cfg(all(test, feature = "conformance"))]
+    pub(crate) fn with_lax_terms(sources: Vec<Arc<S>>, order: ChainOrder) -> Self {
+        Self::with_gates(sources, order, gate::lax_terms())
+    }
+
     fn with_gates(sources: Vec<Arc<S>>, order: ChainOrder, gates: Vec<Box<dyn Gate<S>>>) -> Self {
         let (links, ignored) = order.arrange(sources);
         Self {

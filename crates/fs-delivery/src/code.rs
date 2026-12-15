@@ -39,6 +39,10 @@ pub enum DeliveryCode {
     TermsForbidOffline,
     /// The terms of the source forbid loading ahead.
     TermsForbidPrefetch,
+    /// The terms of the source carry no cell that allows installing from it.
+    TermsForbidInstall,
+    /// The terms of the source carry no cell that allows cloning from it.
+    TermsForbidClone,
     /// The source needs a login and there is no secret for it.
     LoginMissing,
     /// A secret would go over a connection without TLS.
@@ -110,6 +114,8 @@ impl ErrorCode for DeliveryCode {
         Self::TermsForbidCache,
         Self::TermsForbidOffline,
         Self::TermsForbidPrefetch,
+        Self::TermsForbidInstall,
+        Self::TermsForbidClone,
         Self::LoginMissing,
         Self::SecretNeedsTls,
         Self::SecretHeader,
@@ -154,6 +160,8 @@ impl ErrorCode for DeliveryCode {
             Self::TermsForbidCache => "terms-forbid-cache",
             Self::TermsForbidOffline => "terms-forbid-offline",
             Self::TermsForbidPrefetch => "terms-forbid-prefetch",
+            Self::TermsForbidInstall => "terms-forbid-install",
+            Self::TermsForbidClone => "terms-forbid-clone",
             Self::LoginMissing => "login-missing",
             Self::SecretNeedsTls => "secret-needs-tls",
             Self::SecretHeader => "secret-header",

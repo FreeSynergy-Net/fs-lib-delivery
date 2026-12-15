@@ -12,9 +12,9 @@ What is left to complete this repo.
 - [ ] DEV dependency: `fs-kernel-license` is a git dependency on the interfaces rev 25fb5d99 (it is not served by the registry yet): replace by the registry pin `version = "0.7.0", registry = "freesynergy"` when it is served.
 - [ ] Mirrors later (advisor N1): keep ONE `endpoint()` now; add an ordered `endpoints()` with `endpoint()` = the first (additive).
 - [ ] DO NOT land on main while `fs-kernel-license` is a git source (gate row: no git source on main): wait until the interfaces 0.7.1 registry release serves it, then pin it from the registry.
-- [x] RH-1: `Want`, `SourceChain`, `Candidates`, `ChainOrder`, `NextOrFinal`, `Use::Install`/`Clone` (non-exhaustive); `Scope::covers` takes a `&Want`; kit `check_chain` (11 rows) and `check_dimension` (2 rows), a hostile fixture each. (2026-12-15, branch unreviewed/rh1-chain)
+- [x] RH-1: `Want`, `SourceChain`, `Candidates`, `ChainOrder`, `NextOrFinal`, `Use::Install`/`Clone` (non-exhaustive); `Scope::covers` takes a `&Want`; kit `check_chain` (12 rows) and `check_dimension` (2 rows), a hostile fixture each. (2026-12-15, branch unreviewed/rh1-chain)
 - [ ] RH-1: each kind's kit runs `check_dimension` on its dimensions (a value it cannot read is `No`) and reads a `Covered` through `is_yes` or a `match` with a wildcard arm that says no (advisor row 9 moved to the kinds: fs-tiles first).
-- [ ] RH-1: the terms row has no cell for `Use::Install` and `Use::Clone` (both are allowed like `Show`): add `install` / `clone` permissions to `Terms` when a package or git-host kind needs a forbid.
+- [ ] RH-1: the terms row has no cell for `Use::Install` and `Use::Clone`: both are REFUSED until the cell exists (`terms-forbid-install` / `terms-forbid-clone`; kit row `chain.install-clone-refused`). Add `install` / `clone` permissions to `Terms` (data of a package or git-host record) when such a kind comes.
 - [ ] RH-1: the gates of the chain (kind, status, scope, terms, reach) are private; open the `Gate` trait if a kind needs a question of its own.
 - [ ] RH-1: the note of `ChainOrder` (ids that name no source) is only read from `SourceChain::ignored()`; the host writes it to its log.
 - [ ] RH-2: fs-lib-tiles moves `TileChain` onto `SourceChain` + `Candidates::first` (its `InvalidTile` is `Final`); it must also adapt to `SourceRecord::draft(kind, ..)`.
