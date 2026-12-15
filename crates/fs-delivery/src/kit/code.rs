@@ -42,6 +42,10 @@ pub enum DeliveryKitCode {
     Query,
     /// The kind of a record is no checked registry name.
     Kind,
+    /// A chain asked a source it must not ask, asked in the wrong order, or dropped a refusal.
+    Chain,
+    /// A dimension said yes to a value it cannot read.
+    Dimension,
 }
 
 impl ErrorCode for DeliveryKitCode {
@@ -65,6 +69,8 @@ impl ErrorCode for DeliveryKitCode {
         Self::Stale,
         Self::Query,
         Self::Kind,
+        Self::Chain,
+        Self::Dimension,
     ];
 
     fn as_str(self) -> &'static str {
@@ -86,6 +92,8 @@ impl ErrorCode for DeliveryKitCode {
             Self::Stale => "stale",
             Self::Query => "query",
             Self::Kind => "kind",
+            Self::Chain => "chain",
+            Self::Dimension => "dimension",
         }
     }
 }

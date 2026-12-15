@@ -5,7 +5,7 @@
 
 mod rows;
 #[cfg(test)]
-mod tests;
+pub(in crate::kit) mod tests;
 
 use async_trait::async_trait;
 use fs_kernel_license::KnownPolicies;

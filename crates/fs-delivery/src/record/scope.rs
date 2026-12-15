@@ -2,7 +2,7 @@
 //!
 //! Pattern: Composite + Specification – a scope is all the dimensions of a source (area, zoom, language, platform,
 //! ...); each dimension is one object that answers for ITS facet of a request. A new dimension is a new object and a
-//! registry entry; a missing dimension covers everything. The request (`Want`) comes with the chain cut (RH-1).
+//! registry entry; a missing dimension covers everything. The request is a [`Want`](crate::Want).
 
 use std::any::Any;
 use std::fmt;
@@ -10,7 +10,7 @@ use std::fmt;
 use fs_kernel_types::coded::Coded;
 
 use super::kind::is_word;
-use crate::DeliveryCode;
+use crate::{DeliveryCode, Want};
 
 /// Pattern: Value object (registry key) – the name of a dimension: a checked word.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -67,6 +67,15 @@ pub enum Covered {
     No(ScopeReason),
 }
 
+impl Covered {
+    /// Whether it is a clear yes. A kind reads an answer through this, never through a `match` with a wildcard arm
+    /// that says yes: an answer this crate adds later counts as no (fail closed).
+    #[must_use]
+    pub fn is_yes(&self) -> bool {
+        matches!(self, Self::Yes)
+    }
+}
+
 /// Pattern: Value object – the typed value of a request for one dimension. Each dimension downcasts ITS value, once.
 pub trait FacetValue: Send + Sync + Any {}
 
@@ -93,6 +102,14 @@ impl Facet {
     #[must_use]
     pub fn value(&self) -> &dyn FacetValue {
         self.value.as_ref()
+    }
+
+    /// The value as the type `V` its dimension expects, or `None` when it is another type. A dimension answers
+    /// [`Covered::No`] on `None`: a value it cannot read never gets a yes (fail closed).
+    #[must_use]
+    pub fn downcast<V: FacetValue>(&self) -> Option<&V> {
+        let value: &dyn Any = self.value.as_ref();
+        value.downcast_ref::<V>()
     }
 }
 
@@ -130,15 +147,17 @@ impl Scope {
         self
     }
 
-    /// Whether the scope covers the facets of one request: every dimension answers for the facet of its name; the
-    /// first `No` is the answer; a facet no dimension of this scope knows is not this scope's to refuse.
+    /// Whether the scope covers the facets of `want`: every dimension answers for the facet of its name; the first
+    /// answer that is not a clear yes is the answer (fail closed); a facet no dimension of this scope knows is not
+    /// this scope's to refuse.
     #[must_use]
-    pub fn covers(&self, asked: &[Facet]) -> Covered {
+    pub fn covers(&self, want: &Want) -> Covered {
         for dimension in &self.0 {
             let name = dimension.name();
-            for facet in asked.iter().filter(|facet| *facet.name() == name) {
-                if let no @ Covered::No(_) = dimension.covers(facet) {
-                    return no;
+            for facet in want.facets().iter().filter(|facet| *facet.name() == name) {
+                let answer = dimension.covers(facet);
+                if !answer.is_yes() {
+                    return answer;
                 }
             }
         }
@@ -155,6 +174,14 @@ impl fmt::Debug for Scope {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{Reach, SourceKindName, Use};
+
+    fn want(facets: Vec<Facet>) -> Want {
+        let kind = SourceKindName::parse("tile").unwrap();
+        facets
+            .into_iter()
+            .fold(Want::new(kind, Use::Show, Reach::Network), Want::with)
+    }
 
     struct Zoom(u8);
     struct Level(u8);
@@ -166,8 +193,7 @@ mod tests {
         }
 
         fn covers(&self, asked: &Facet) -> Covered {
-            let value: &dyn Any = asked.value();
-            match value.downcast_ref::<Level>() {
+            match asked.downcast::<Level>() {
                 Some(level) if level.0 <= self.0 => Covered::Yes,
                 _ => Covered::No(ScopeReason::parse("zoom-too-high").unwrap()),
             }
@@ -183,15 +209,18 @@ mod tests {
 
     #[test]
     fn everything_covers_any_facet_and_a_dimension_refuses_by_name() {
-        assert_eq!(Scope::everything().covers(&[zoom(30)]), Covered::Yes);
-        let scope = Scope::everything().with(Box::new(Zoom(18)));
-        assert_eq!(scope.covers(&[zoom(18)]), Covered::Yes);
         assert_eq!(
-            scope.covers(&[zoom(19)]),
+            Scope::everything().covers(&want(vec![zoom(30)])),
+            Covered::Yes
+        );
+        let scope = Scope::everything().with(Box::new(Zoom(18)));
+        assert_eq!(scope.covers(&want(vec![zoom(18)])), Covered::Yes);
+        assert_eq!(
+            scope.covers(&want(vec![zoom(19)])),
             Covered::No(ScopeReason::parse("zoom-too-high").unwrap())
         );
         let other = Facet::new(DimensionName::parse("area").unwrap(), Box::new(Level(99)));
-        assert_eq!(scope.covers(&[other]), Covered::Yes);
+        assert_eq!(scope.covers(&want(vec![other])), Covered::Yes);
     }
 
     #[test]

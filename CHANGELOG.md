@@ -26,3 +26,11 @@
 - `Recorded::kind()` and `Recorded::scope()` (default-less); `SourceKindName`, `Scope`, `Dimension`, `DimensionName`, `Covered`,
   `ScopeReason`, `Facet`, `FacetValue` (`Want` and the chain come with RH-1); `SourceRecord::draft` takes the kind first; codes
   `source-kind`, `scope-name`.
+- RH-1 (repository handler, chain): `Want` (kind, facets, usage, reach cap told by the caller), `Scope::covers(&Want)`,
+  `SourceChain<S: Recorded + ?Sized>` (new, `candidates`, `ignored`), `Candidates` (`first`, the one async ask loop;
+  `usable`, `left_out`), `Failure` and `NextOrFinal`, `Answered` (`fallback` counts from the first usable source),
+  `Refusals` (every source named), `RefusalReason` (non-exhaustive), `ChainOrder` (unknown ids ignored with a note,
+  unnamed sources after, by id); `Facet::downcast`, `Covered::is_yes`; kit `check_chain` (11 rows) and `check_dimension`
+  (2 rows: a value a dimension cannot read is `No`). The chain never fetches, logs in, caches or asks the vault.
+- Changed: `Use` is `#[non_exhaustive]` and has two new variants, `Install` and `Clone` (breaking minor: a `match` over `Use`
+  outside this crate needs a wildcard arm). `Scope::covers` takes a `&Want` instead of `&[Facet]`.

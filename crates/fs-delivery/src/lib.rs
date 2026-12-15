@@ -6,6 +6,7 @@
 #![deny(missing_docs)]
 
 mod address;
+mod chain;
 mod code;
 mod credential;
 #[cfg(feature = "conformance")]
@@ -26,6 +27,10 @@ mod terms;
 mod user_agent;
 
 pub use address::RemoteAddress;
+pub use chain::{
+    Answered, Candidates, ChainOrder, Failure, NextOrFinal, RefusalReason, Refusals, SourceChain,
+    Want,
+};
 pub use code::DeliveryCode;
 pub use credential::{Credential, Secret};
 pub use range::{ByteRange, DataVersion, RangeAnswer};

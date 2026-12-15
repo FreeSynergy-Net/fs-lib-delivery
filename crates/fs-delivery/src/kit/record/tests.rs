@@ -54,7 +54,7 @@ fn strict_rules(forbidden: &str) -> RemoteRules {
 }
 
 /// A good, enabled record that asks for a key in a header.
-pub(super) fn good() -> SourceRecord {
+pub(in crate::kit) fn good() -> SourceRecord {
     let name = TextObject::new(
         ObjectName::parse("source.example-tiles").unwrap(),
         Translated::plain(Text::parse("Example tiles").unwrap()),

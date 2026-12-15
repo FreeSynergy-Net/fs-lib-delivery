@@ -11,8 +11,10 @@ use fs_kernel_types::coded::Coded;
 
 use crate::{Credential, DeliveryCode, Refusal, SecretPlacement, SourceId, SourceKey, Verdict};
 
-/// What someone wants to do with what a source gives. A closed set, decided in [`Terms::allows`] only.
+/// What someone wants to do with what a source gives. Decided in [`Terms::allows`] only. `#[non_exhaustive]`: a new
+/// use is a minor release; a `match` outside this crate keeps a wildcard arm that says no.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Use {
     /// Show it now.
     Show,
@@ -22,6 +24,10 @@ pub enum Use {
     Offline,
     /// Load what nobody has asked to see yet.
     Prefetch,
+    /// Take a package or a set of data from it to install on this device.
+    Install,
+    /// Clone a repository from it.
+    Clone,
 }
 
 /// Whether a source allows one thing.
@@ -161,7 +167,9 @@ impl Terms {
     /// Whether `use_` is allowed.
     pub fn allows(&self, use_: Use) -> Verdict {
         let (permission, code) = match use_ {
-            Use::Show => return Ruling::Yes(()),
+            // Install and Clone take what the source publishes for exactly that; the terms row has no cell of its own
+            // for them yet (card in CHECKLIST.md).
+            Use::Show | Use::Install | Use::Clone => return Ruling::Yes(()),
             Use::Cache => (self.cache, DeliveryCode::TermsForbidCache),
             Use::Offline => (self.offline, DeliveryCode::TermsForbidOffline),
             Use::Prefetch => (self.prefetch, DeliveryCode::TermsForbidPrefetch),

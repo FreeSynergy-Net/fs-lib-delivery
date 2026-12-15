@@ -30,3 +30,12 @@ pure-Rust provider when one is audited and has ML-KEM.
 
 Wiped when dropped: our `Secret` and the bearer text we build. Not wiped: the copies of the transport (the header
 value, the address with a query secret, the buffers of the http and TLS libraries).
+
+## The chain of sources
+
+`SourceChain` is the generic part every kind of source shares (tiles, icon sets, packages, git hosts, formats, text
+packs): `candidates(&want)` names the sources that may serve a `Want` (kind, enabled, scope, terms, reach cap) and why
+every other one may not; `Candidates::first(ask)` is the one ask loop (the kind hands its async read; `Next` goes on,
+`Final` stops). The chain never fetches, logs in, caches or asks the vault. `Answered::fallback` is true only when an
+earlier USABLE source failed; a source left out by scope, terms, reach or status does not make a fallback. Kits:
+`fs_delivery::kit::check_chain` (feature `conformance`) and `check_dimension`.
