@@ -87,6 +87,8 @@ pub enum DeliveryCode {
     SourceKind,
     /// A dimension or reason name that is no checked word.
     ScopeName,
+    /// A slot text that is no plain word (empty, too long, a sign of a path or query, or starting with a dot).
+    SlotValue,
 }
 
 impl ErrorCode for DeliveryCode {
@@ -132,6 +134,7 @@ impl ErrorCode for DeliveryCode {
         Self::SecretInQuery,
         Self::SourceKind,
         Self::ScopeName,
+        Self::SlotValue,
     ];
 
     fn as_str(self) -> &'static str {
@@ -175,6 +178,7 @@ impl ErrorCode for DeliveryCode {
             Self::SecretInQuery => "secret-in-query",
             Self::SourceKind => "source-kind",
             Self::ScopeName => "scope-name",
+            Self::SlotValue => "slot-value",
         }
     }
 }

@@ -11,7 +11,7 @@ use crate::DeliveryCode;
 const TEXT_LENGTH: usize = 64;
 
 /// Pattern: Value object – the value of one slot: a number (a tile index, a subdomain) or a checked text (`{lang}`,
-/// `{target}`). Never holds `/ ? # & % @ :` or a blank.
+/// `{target}`). Never holds `/ ? # & % @ :`, a blank, or a leading dot (so no dot segment can move the path).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SlotValue(String);
 
@@ -25,11 +25,16 @@ impl SlotValue {
     /// A checked text: 1 to 64 characters of `A-Z a-z 0-9 _ . -`.
     ///
     /// # Errors
-    /// `endpoint-template`: empty, too long, or with a sign that is no part of a plain word.
+    /// `slot-value`: empty, too long, starting with a dot (`.` and `..` would move the path), or with a sign that is no
+    /// part of a plain word.
     pub fn text(text: &str) -> Result<Self, Coded<DeliveryCode>> {
         let plain = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-');
-        if text.is_empty() || text.len() > TEXT_LENGTH || !text.chars().all(plain) {
-            return Err(Coded::new(DeliveryCode::EndpointTemplate));
+        if text.is_empty()
+            || text.len() > TEXT_LENGTH
+            || text.starts_with('.')
+            || !text.chars().all(plain)
+        {
+            return Err(Coded::new(DeliveryCode::SlotValue));
         }
         Ok(Self(text.to_owned()))
     }

@@ -15,3 +15,6 @@ What is left to complete this repo.
 - [ ] RH-1: `Want`, `SourceChain`, `Candidates`, `ChainOrder`, `NextOrFinal`, `Use::Install`; `Scope::covers` takes the facets of a `Want` there (today `&[Facet]`).
 - [ ] The row `licence-resolves` reads simple names only (`LicenseKey::parse` of the whole text) until `LicenseName::keys()` is public.
 - [ ] `attribution-present` knows `CC0-1.0` and `Unlicense` as "no credit asked" in code (an SPDX fact); move to the licence table when `fs-kernel-license` serves a "requires attribution" fact.
+- [ ] `KEY_PREFIXES` (secret shapes of a slot name) becomes data (settings), the code list stays as the floor (stricter yes, weaker never).
+- [ ] `secret_shaped` checks the key prefixes per segment of the name, not only at the start of the whole name.
+- [ ] "CC0 / Unlicense ask no credit" belongs to the licence object (`LicenseName` answers whether attribution is required), not to a list in this crate.

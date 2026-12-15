@@ -265,3 +265,24 @@ fn a_record_that_says_enabled_with_an_open_cell_is_refused() {
         DeliveryCode::RecordWire
     );
 }
+
+#[test]
+fn a_filled_path_keeps_every_literal_segment_of_the_template() {
+    let rules = RemoteRules::default();
+    let template =
+        EndpointTemplate::parse("https://tiles.example.net/v1/{lang}/tiles", &rules).unwrap();
+    let slot = || Placeholder::parse("lang").unwrap();
+    for hostile in ["..", ".", ".hidden", "%2e%2e", "%2E", "a/b", "..%2f"] {
+        assert_eq!(
+            code(SlotValue::text(hostile)),
+            DeliveryCode::SlotValue,
+            "{hostile}"
+        );
+    }
+    let good = Filling::empty().with(slot(), SlotValue::text("a..b").unwrap());
+    let shown = template.address(&good, &rules).unwrap().id().to_string();
+    assert!(shown.ends_with("/v1/a..b/tiles"), "{shown}");
+    let de = Filling::empty().with(slot(), SlotValue::text("de").unwrap());
+    let shown = template.address(&de, &rules).unwrap().id().to_string();
+    assert!(shown.ends_with("/v1/de/tiles"), "{shown}");
+}
