@@ -24,3 +24,4 @@ What is left to complete this repo.
 - [ ] `secret_shaped` checks the key prefixes per segment of the name, not only at the start of the whole name.
 - [ ] "CC0 / Unlicense ask no credit" belongs to the licence object (`LicenseName` answers whether attribution is required), not to a list in this crate.
 - [x] host-supplied record flavour: `SourceRecord::host_supplied`, `Origin`, `Licence::NotStated`, kit row `record.host-supplied-claims-nothing` with a hostile fixture (2026-12-15, branch unreviewed/rh1-chain-c). A link takes terms and reach from the record through `Sourced::terms()` / `Sourced::reach()` (`with_reach` sets it).
+- [ ] FULL review + mutation tests of fs-delivery (TLS, credentials, secrets) before V1 (advisor b9, 15.12.).

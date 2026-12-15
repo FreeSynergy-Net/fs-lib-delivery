@@ -42,7 +42,7 @@ rcgen = { version = "0.14", default-features = false, features = ["crypto", "aws
 [dev-dependencies]
 fs-kernel-decision = { version = "0.7.1", registry = "freesynergy" }
 # The shipped catalog is checked with the real reader of the settings declaration format.
-fs-settings = { version = "0.7.0", registry = "freesynergy" }
+fs-settings = { version = "0.8.1", registry = "freesynergy" }
 tokio = { version = "1", features = ["rt", "macros", "net", "io-util"] }
 # The test that no log line holds a secret.
 log = "0.4"
