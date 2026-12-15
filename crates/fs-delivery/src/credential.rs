@@ -7,13 +7,13 @@ use std::fmt;
 use crate::SourceId;
 
 /// Pattern: Newtype with a guard – wiped when dropped, `Debug` prints `***`, no `Display`, no `Clone`.
-pub struct Secret(fs_types::Secret<String>);
+pub struct Secret(fs_kernel_types::Secret<String>);
 
 impl Secret {
     /// Wraps `value`.
     #[must_use]
     pub fn new(value: String) -> Self {
-        Self(fs_types::Secret::new(value))
+        Self(fs_kernel_types::Secret::new(value))
     }
 
     /// The value; call it only where the secret is handed to a transport.

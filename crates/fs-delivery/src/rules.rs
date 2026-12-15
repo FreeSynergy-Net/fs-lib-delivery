@@ -8,7 +8,7 @@ use std::sync::LazyLock;
 use std::time::Duration;
 
 use fs_kernel_decision::Ruling;
-use fs_types::coded::Coded;
+use fs_kernel_types::coded::Coded;
 
 use crate::policy::{self, FORBIDDEN_HOSTS, GENERIC_AGENTS, plain_host};
 use crate::{DeliveryCode, Refusal, RemoteAddress, Verdict};

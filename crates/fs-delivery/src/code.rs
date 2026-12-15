@@ -1,9 +1,9 @@
 //! Why a source or a request is not taken, as codes (ADR 0057).
 //!
-//! Pattern: Value object – the catalog of this crate behind the shared `ErrorCode` of `fs-types`. No parameter ever
+//! Pattern: Value object – the catalog of this crate behind the shared `ErrorCode` of `fs-kernel-types`. No parameter ever
 //! holds a text of an address: it may carry a token.
 
-use fs_types::coded::ErrorCode;
+use fs_kernel_types::coded::ErrorCode;
 
 /// What is wrong.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

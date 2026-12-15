@@ -4,7 +4,7 @@
 //! and keeps address and secret out of every error. The only place that decides where a secret goes.
 
 use fs_kernel_decision::Ruling;
-use fs_types::coded::Coded;
+use fs_kernel_types::coded::Coded;
 use reqwest::header::{AUTHORIZATION, ETAG, HeaderName, HeaderValue, LAST_MODIFIED, RANGE};
 use reqwest::{Method, Request, Response, StatusCode};
 use zeroize::Zeroizing;

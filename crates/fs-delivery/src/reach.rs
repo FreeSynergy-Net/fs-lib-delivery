@@ -6,7 +6,7 @@
 mod range;
 pub(crate) mod tls;
 
-use fs_types::coded::Coded;
+use fs_kernel_types::coded::Coded;
 use reqwest::{Client, redirect};
 
 use crate::policy::redirect_allowed;

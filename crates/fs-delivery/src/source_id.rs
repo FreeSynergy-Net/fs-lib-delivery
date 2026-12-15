@@ -4,7 +4,7 @@
 
 use std::fmt;
 
-use fs_types::coded::Coded;
+use fs_kernel_types::coded::Coded;
 use sha2::{Digest, Sha256};
 use url::Url;
 

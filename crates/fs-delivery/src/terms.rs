@@ -7,7 +7,7 @@ use std::num::NonZeroU32;
 use std::time::Duration;
 
 use fs_kernel_decision::Ruling;
-use fs_types::coded::Coded;
+use fs_kernel_types::coded::Coded;
 
 use crate::{Credential, DeliveryCode, Refusal, SecretPlacement, SourceId, SourceKey, Verdict};
 

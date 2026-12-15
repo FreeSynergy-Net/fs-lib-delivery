@@ -4,8 +4,8 @@
 
 use fs_kernel_decision::{ProblemKind, ReasonCode, Ruling, Status, Why};
 use fs_kernel_registry::Keyed;
-use fs_types::coded::ErrorCode;
-use fs_types::contract_name::CheckedName;
+use fs_kernel_types::coded::ErrorCode;
+use fs_kernel_types::contract_name::CheckedName;
 
 use crate::DeliveryCode;
 

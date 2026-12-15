@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use fs_types::coded::Coded;
+use fs_kernel_types::coded::Coded;
 use rustls::ClientConfig;
 use rustls::crypto::{CryptoProvider, aws_lc_rs};
 use rustls_platform_verifier::BuilderVerifierExt;

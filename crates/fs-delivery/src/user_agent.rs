@@ -2,7 +2,7 @@
 //!
 //! Pattern: Value object – checked once: not empty, not a library default.
 
-use fs_types::coded::Coded;
+use fs_kernel_types::coded::Coded;
 
 use crate::policy::check_user_agent;
 use crate::{DeliveryCode, RemoteRules};

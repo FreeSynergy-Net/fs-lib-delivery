@@ -13,14 +13,14 @@ publish = ["freesynergy"]
 http = ["dep:reqwest", "dep:rustls", "dep:rustls-platform-verifier", "dep:zeroize"]
 # The conformance kit of `Sourced` and, with `http`, of the range read (`fs_delivery::kit`). Test equipment, never in
 # `default`.
-conformance = ["dep:fs-conformance", "dep:async-trait", "dep:tokio", "dep:tokio-rustls", "dep:rcgen"]
+conformance = ["dep:fs-kernel-types-conformance", "dep:async-trait", "dep:tokio", "dep:tokio-rustls", "dep:rcgen"]
 
 [dependencies]
-fs-types = { version = "0.1", registry = "freesynergy" }
+fs-kernel-types = { version = "0.1.13", registry = "freesynergy" }
 # The decision standard: a verdict is a `Ruling`; a problem kind is `Keyed` (registry).
 fs-kernel-decision = { version = "0.7.0", registry = "freesynergy" }
 fs-kernel-registry = { version = "0.7.0", registry = "freesynergy" }
-fs-conformance = { version = "0.1", registry = "freesynergy", optional = true }
+fs-kernel-types-conformance = { version = "0.1.13", registry = "freesynergy", optional = true }
 async-trait = { version = "0.1", optional = true }
 # The foreign crates stay behind this crate: no type of theirs is in a public signature.
 url = "2"

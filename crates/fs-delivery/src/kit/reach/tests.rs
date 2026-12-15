@@ -3,7 +3,7 @@
 //! Pattern: Test Double (mutant) – a client that never refuses and sends nothing.
 
 use async_trait::async_trait;
-use fs_conformance::{Applied, Mutant, MutantId, Options, RuleId, Suite, prove};
+use fs_kernel_types_conformance::{Applied, Mutant, MutantId, Options, RuleId, Suite, prove};
 
 use super::*;
 

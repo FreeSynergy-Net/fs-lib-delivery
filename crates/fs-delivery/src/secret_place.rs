@@ -4,7 +4,7 @@
 
 use std::fmt;
 
-use fs_types::coded::Coded;
+use fs_kernel_types::coded::Coded;
 
 use crate::{DeliveryCode, Secret, SourceId};
 

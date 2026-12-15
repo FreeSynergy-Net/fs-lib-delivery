@@ -4,9 +4,9 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use fs_conformance::{Applied, Mutant, MutantId, Options, RuleId, prove};
 use fs_delivery::kit::{SourcedFixture, SourcedSuite, check_sourced};
 use fs_delivery::{Permission, Reach, RemoteAddress, RemoteRules, SourceId, Sourced, Terms};
+use fs_kernel_types_conformance::{Applied, Mutant, MutantId, Options, RuleId, prove};
 
 struct Fixed(SourceId, Terms);
 
