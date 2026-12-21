@@ -25,3 +25,19 @@ What is left to complete this repo.
 - [ ] "CC0 / Unlicense ask no credit" belongs to the licence object (`LicenseName` answers whether attribution is required), not to a list in this crate.
 - [x] host-supplied record flavour: `SourceRecord::host_supplied`, `Origin`, `Licence::NotStated`, kit row `record.host-supplied-claims-nothing` with a hostile fixture (2026-12-15, branch unreviewed/rh1-chain-c). A link takes terms and reach from the record through `Sourced::terms()` / `Sourced::reach()` (`with_reach` sets it).
 - [ ] FULL review + mutation tests of fs-delivery (TLS, credentials, secrets) before V1 (advisor b9, 15.12.).
+- [ ] 21.12. Build the repository-handler base in the delivery library on the reviewed signatures · scope dimensions, typed request, source record with kind and scope, ordered chain with next-or-final answers per kind, named refusals, chain order as data
+- [ ] 21.12. Generic delivery source record · Endpoint template, terms, licence, credential slot, checked date and provenance live in one generic source record; the tile record extends it in the tiles library; weather and holiday sources use the same row
+- [ ] 21.12. HTTP client pulls C code · The rustls path of the HTTP client pulls in C code (aws-lc-sys), as the old program did; decide whether accepted (decision needed)
+- [ ] 21.12. Install and clone cells of Terms · Both refused until the cell exists
+- [ ] 21.12. Kit rows for the generic chain · ten rows: profile order, out-of-scope sources never asked, terms and reach refusals, status refusals, next goes on and final stops, fallback flag, every source listed when none serves, unknown coverage counts as no, no vault calls; plus three added rows (wrong value type counts as no, kind mismatch never asked, fallback counts from first usable source)
+- [ ] 21.12. Local format handler reuses scope and chain order · a local handler has no endpoint, terms or reach; the format kind reuses scope and order without remote fields
+- [ ] 21.12. Mirrors: endpoints() beside endpoint()
+- [ ] 21.12. Parallel mirror racing for package downloads, only if ever needed · evaluate the download crate "down" behind the package reader, not inside the chooser
+- [ ] 21.12. Partial coverage is not in the first slice · the coverage answer is marked non-exhaustive now; a partial answer is a later additive step with its own kit row (decided in review, implementation open)
+- [ ] 21.12. Public LicenseName::keys() from the interfaces repo · Needed by the library's open card
+- [ ] 21.12. Request method and secret placement undefined · The cut gives the HTTP reach no request method and does not say whether a secret goes in a header or a query string; blocks the next step (decision needed)
+- [ ] 21.12. Source record gains kind and scope · added in the repository-handler step; if the source record step has not landed, add them there directly
+- [ ] 21.12. T1 delivery 538f4c96 landed; next T1b (HttpReach::range + SecretPlacement) and K1 (one TLS provider ring per client) (started)
+- [ ] 21.12. Terms have no minimum cache keep time · Terms have no minimum cache keep time
+- [ ] 21.12. Texts for the new codes (SC-3)
+- [ ] 21.12. Use enum becomes non-exhaustive in a breaking minor release · the purpose enum is plain, so adding install and clone breaks consumers; ship with a "Changed:" changelog line
