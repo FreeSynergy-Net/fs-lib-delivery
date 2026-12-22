@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Changed (breaking, pre-V1 working version, only lightly tested, may change): minimums raised to the latest 0.8 patch line: fs-kernel-types and its conformance kit 0.2.5, fs-kernel-decision, fs-kernel-registry and fs-kernel-license 0.8.6; the dev-dependency fs-settings 0.15.1 (the lock holds one generation of the types crate).
+
 ## 0.0.2 - 23.12.2026
 
 - Changed: the kernel family is the 0.8 one (`fs-kernel-types` 0.2.1, decision and registry 0.8.1, license 0.8.0; pin only).
