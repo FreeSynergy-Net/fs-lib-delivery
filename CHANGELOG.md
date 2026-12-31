@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Changed (AI-assisted by Claude Sonnet 5.5): the address of our crate repository is the sparse index (`.cargo/config.toml` and the source lines of `Cargo.lock`, nothing else; R5 window).
 - Changed (breaking, pre-V1 working version, only lightly tested, may change): minimums raised to the latest 0.8 patch line: fs-kernel-types and its conformance kit 0.2.5, fs-kernel-decision, fs-kernel-registry and fs-kernel-license 0.8.6; the dev-dependency fs-settings 0.15.1 (the lock holds one generation of the types crate).
 
 ## 0.0.2 - 23.12.2026
